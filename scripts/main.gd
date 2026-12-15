@@ -402,7 +402,7 @@ func _on_memory_door_entered(body: Node3D) -> void:
 	echoes_found = 0
 	if enemy:
 		enemy.global_position = Vector3(42, 0, -48)
-	message_label.text = "CHAPTER I — THE HOUSE THAT REMEMBERS\nSomewhere ahead, a voice says your name."
+	message_label.text = "CHAPTER II — THE GARDEN OF ECHOES\nThree memories are missing. Find what the stones remember."
 
 
 func _build_memory_garden() -> void:
