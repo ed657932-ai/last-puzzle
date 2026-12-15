@@ -4,6 +4,9 @@ const PlayerScript = preload("res://scripts/player.gd")
 var player: CharacterBody3D
 var message_label: Label
 var menu_layer: CanvasLayer
+var menu_panel: Control
+var hint_label: Label
+var fragment_collected := false
 var started := false
 var enemy: Node3D
 var elder_spoken := false
@@ -108,6 +111,28 @@ func _build_world() -> void:
 		bulb.light_energy = 0.65
 		bulb.omni_range = 7
 		add_child(bulb)
+	# A strange pale fragment lies in the grass near the path.
+	var fragment_area := Area3D.new()
+	fragment_area.position = Vector3(2.2, 0.55, -5.0)
+	var fragment_shape := CollisionShape3D.new()
+	var fragment_sphere := SphereShape3D.new()
+	fragment_sphere.radius = 1.15
+	fragment_shape.shape = fragment_sphere
+	fragment_area.add_child(fragment_shape)
+	var fragment_mesh := MeshInstance3D.new()
+	var fragment_model := SphereMesh.new()
+	fragment_model.radius = 0.22
+	fragment_model.height = 0.44
+	fragment_mesh.mesh = fragment_model
+	fragment_mesh.material_override = _mat(Color(0.92, 0.92, 0.92), 0.18)
+	fragment_area.add_child(fragment_mesh)
+	var fragment_glow := OmniLight3D.new()
+	fragment_glow.light_color = Color(0.78, 0.82, 0.88)
+	fragment_glow.light_energy = 0.65
+	fragment_glow.omni_range = 3.5
+	fragment_area.add_child(fragment_glow)
+	fragment_area.body_entered.connect(_on_fragment_found)
+	add_child(fragment_area)
 	# A distant creature silhouette.
 	enemy = _make_figure(Color(0.10, 0.10, 0.10), true)
 	enemy.position = Vector3(8, 0, -28)
@@ -152,6 +177,7 @@ func _build_ui() -> void:
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	menu_layer.add_child(root)
+	menu_panel = root
 	var title := Label.new()
 	title.text = "THE LAST PUZZLE"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -181,13 +207,23 @@ func _build_ui() -> void:
 	message_label.position = Vector2(-280, -110)
 	message_label.size = Vector2(560, 50)
 	root.add_child(message_label)
+	hint_label = Label.new()
+	hint_label.text = "LEFT SIDE: MOVE     RIGHT SIDE: LOOK"
+	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	hint_label.position = Vector2(-250, -42)
+	hint_label.size = Vector2(500, 30)
+	hint_label.add_theme_font_size_override("font_size", 14)
+	root.add_child(hint_label)
+	hint_label.visible = false
 
 func _show_menu() -> void:
 	menu_layer.visible = true
 
 func _start_game() -> void:
 	started = true
-	menu_layer.visible = false
+	menu_panel.visible = false
+	hint_label.visible = true
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	message_label.text = "The grass moves, but there is no wind."
@@ -197,13 +233,15 @@ func _start_game() -> void:
 func _process(delta: float) -> void:
 	if not started or player == null:
 		return
-	if enemy and enemy.global_position.distance_to(player.global_position) > 5.0:
+	if enemy and enemy.global_position.distance_to(player.global_position) > 2.2:
 		var target := player.global_position
 		target.y = enemy.global_position.y
 		enemy.look_at(target, Vector3.UP)
 		var distance := enemy.global_position.distance_to(player.global_position)
-		if distance < 24.0:
-			enemy.global_position = enemy.global_position.move_toward(player.global_position, delta * 0.45)
+		if distance < 55.0 and fragment_collected:
+			enemy.global_position = enemy.global_position.move_toward(player.global_position, delta * 0.72)
+		elif distance < 55.0:
+			enemy.global_position = enemy.global_position.move_toward(player.global_position, delta * 0.12)
 	if not elder_spoken and player.global_position.distance_to(Vector3(1,0,-9)) < 5.0:
 		elder_spoken = true
 		message_label.text = "The old man places something in your hand."
@@ -211,3 +249,16 @@ func _process(delta: float) -> void:
 		message_label.text = "“You don't remember anything?”"
 		await get_tree().create_timer(4.0).timeout
 		message_label.text = ""
+
+
+func _on_fragment_found(body: Node3D) -> void:
+	if fragment_collected or body != player:
+		return
+	fragment_collected = true
+	message_label.text = "A piece of something. It feels familiar."
+	if enemy:
+		enemy.global_position = player.global_position + Vector3(0, 0, -13)
+	await get_tree().create_timer(4.0).timeout
+	message_label.text = "A voice, somewhere in the grass: “...cry...”"
+	await get_tree().create_timer(4.0).timeout
+	message_label.text = ""
