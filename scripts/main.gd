@@ -20,6 +20,8 @@ var distract_button: Button
 var memory_door_used := false
 var chapter_two := false
 var echoes_found := 0
+var last_safe_position := Vector3(0, 0.1, 5)
+var creature_cooldown := false
 
 func _ready() -> void:
 	_setup_environment()
@@ -314,6 +316,8 @@ func _process(delta: float) -> void:
 			flat_target.y = enemy.global_position.y
 			enemy.look_at(flat_target, Vector3.UP)
 			enemy.global_position = enemy.global_position.move_toward(target, delta * (1.0 if distraction_active else 0.72))
+		elif not player_hidden and not distraction_active and not creature_cooldown and enemy.global_position.distance_to(player.global_position) < 1.7:
+			_creature_caught_player()
 		enemy.rotation.z = sin(Time.get_ticks_msec() * 0.0017) * 0.025
 	if not elder_spoken and player.global_position.distance_to(Vector3(1,0,-9)) < 5.0:
 		elder_spoken = true
@@ -366,6 +370,17 @@ func _distract_enemy() -> void:
 	var forward := -player.global_transform.basis.z
 	distraction_target = player.global_position + forward * 13.0
 	distraction_target.y = 0.0
+	var stone := MeshInstance3D.new()
+	var stone_mesh := SphereMesh.new()
+	stone_mesh.radius = 0.12
+	stone_mesh.height = 0.24
+	stone.mesh = stone_mesh
+	stone.material_override = _mat(Color(0.18, 0.18, 0.18))
+	stone.global_position = player.global_position + Vector3(0, 1.2, 0)
+	add_child(stone)
+	var flight := create_tween()
+	flight.tween_property(stone, "global_position", distraction_target, 0.55)
+	flight.tween_callback(stone.queue_free)
 	distraction_active = true
 	distraction_time = 6.0
 	message_label.text = "A stone cuts through the silence. Something follows the sound."
@@ -382,6 +397,7 @@ func _on_memory_door_entered(body: Node3D) -> void:
 	message_label.text = "The key turns, though there is no lock. The world remembers you."
 	await get_tree().create_timer(3.5).timeout
 	player.global_position = Vector3(24, 0.1, -34)
+	last_safe_position = player.global_position
 	chapter_two = true
 	echoes_found = 0
 	if enemy:
@@ -461,3 +477,20 @@ func _on_garden_exit_entered(body: Node3D) -> void:
 		message_label.text = "The doorway has no voice yet. Three echoes are missing."
 		return
 	message_label.text = "Beyond the doorway, the grass is growing upside down. Your journey continues."
+
+
+func _creature_caught_player() -> void:
+	if creature_cooldown:
+		return
+	creature_cooldown = true
+	message_label.text = "A cold hand touches your shoulder. The place folds shut."
+	player.global_position = last_safe_position
+	player.velocity = Vector3.ZERO
+	if enemy:
+		enemy.global_position = Vector3(8, 0, -28) if not chapter_two else Vector3(42, 0, -48)
+	distraction_active = false
+	await get_tree().create_timer(2.8).timeout
+	message_label.text = "You are still here. It has gone back into the fog."
+	await get_tree().create_timer(2.5).timeout
+	message_label.text = ""
+	creature_cooldown = false
