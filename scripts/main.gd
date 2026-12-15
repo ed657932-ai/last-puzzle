@@ -398,6 +398,7 @@ func _build_memory_garden() -> void:
 		var monolith := _box(self, Vector3(1.0, 3.0, 0.7), p + Vector3(0, 1.5, 0), stone_mat)
 		monolith.rotation.y = float(i) * 0.8
 		var echo_area := Area3D.new()
+		echo_area.name = "EchoArea_" + str(i)
 		echo_area.position = p + Vector3(0, 0.9, 0)
 		var echo_collision := CollisionShape3D.new()
 		var echo_sphere := SphereShape3D.new()
@@ -436,13 +437,10 @@ func _build_memory_garden() -> void:
 func _on_echo_found(body: Node3D, index: int) -> void:
 	if body != player or not chapter_two:
 		return
-	# Each echo can only be collected once; remove its Area3D after collection.
-	var area_name := "Echo_" + str(index)
-	if get_node_or_null(area_name) != null:
+	var area := get_node_or_null("EchoArea_" + str(index))
+	if area == null:
 		return
-	var marker := Node3D.new()
-	marker.name = area_name
-	add_child(marker)
+	area.queue_free()
 	echoes_found += 1
 	var lines := [
 		"An echo: a porch light in a room that no longer exists.",
@@ -450,10 +448,6 @@ func _on_echo_found(body: Node3D, index: int) -> void:
 		"An echo: your own voice, asking to be let out."
 	]
 	message_label.text = lines[index]
-	# Hide the collected glow so it cannot be gathered again.
-	for node in get_children():
-		if node is Area3D and node.body_entered.is_connected(_on_echo_found):
-			pass
 	if echoes_found == 3:
 		await get_tree().create_timer(3.0).timeout
 		message_label.text = "The three echoes fit together. The garden has been waiting for this sound."
