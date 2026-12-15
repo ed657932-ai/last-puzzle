@@ -10,6 +10,14 @@ var fragment_collected := false
 var started := false
 var enemy: Node3D
 var elder_spoken := false
+var inside_hide_zone := false
+var player_hidden := false
+var distraction_active := false
+var distraction_target := Vector3.ZERO
+var distraction_time := 0.0
+var hide_button: Button
+var distract_button: Button
+var memory_door_used := false
 
 func _ready() -> void:
 	_setup_environment()
@@ -133,6 +141,40 @@ func _build_world() -> void:
 	fragment_area.add_child(fragment_glow)
 	fragment_area.body_entered.connect(_on_fragment_found)
 	add_child(fragment_area)
+	# A dense patch of pale grass where the player can disappear from sight.
+	var hide_area := Area3D.new()
+	hide_area.position = Vector3(-7, 0.0, -11)
+	var hide_shape := CollisionShape3D.new()
+	var hide_sphere := SphereShape3D.new()
+	hide_sphere.radius = 2.7
+	hide_shape.shape = hide_sphere
+	hide_area.add_child(hide_shape)
+	hide_area.body_entered.connect(_on_hide_zone_entered)
+	hide_area.body_exited.connect(_on_hide_zone_exited)
+	add_child(hide_area)
+	for i in range(90):
+		var blade := _box(self, Vector3(0.09, randf_range(0.9, 1.45), 0.09), Vector3(-7 + randf_range(-2.2, 2.2), 0.35, -11 + randf_range(-2.2, 2.2)), grass_mat)
+		blade.rotation.z = randf_range(-0.25, 0.25)
+	# A doorframe standing in the fog, behind the house.
+	var door_mat := _mat(Color(0.035, 0.035, 0.035))
+	_box(self, Vector3(0.28, 3.4, 0.35), Vector3(-1.15, 1.7, -17.5), door_mat)
+	_box(self, Vector3(0.28, 3.4, 0.35), Vector3(1.15, 1.7, -17.5), door_mat)
+	_box(self, Vector3(2.55, 0.28, 0.35), Vector3(0, 3.35, -17.5), door_mat)
+	var door_light := OmniLight3D.new()
+	door_light.position = Vector3(0, 1.6, -18.0)
+	door_light.light_color = Color(0.72, 0.72, 0.72)
+	door_light.light_energy = 0.45
+	door_light.omni_range = 4.5
+	add_child(door_light)
+	var door_area := Area3D.new()
+	door_area.position = Vector3(0, 1.0, -18.0)
+	var door_shape := CollisionShape3D.new()
+	var door_box := BoxShape3D.new()
+	door_box.size = Vector3(2.0, 2.5, 2.0)
+	door_shape.shape = door_box
+	door_area.add_child(door_shape)
+	door_area.body_entered.connect(_on_memory_door_entered)
+	add_child(door_area)
 	# A distant creature silhouette.
 	enemy = _make_figure(Color(0.10, 0.10, 0.10), true)
 	enemy.position = Vector3(8, 0, -28)
@@ -219,6 +261,22 @@ func _build_ui() -> void:
 	hint_label.add_theme_font_size_override("font_size", 14)
 	hud.add_child(hint_label)
 	hint_label.visible = false
+	hide_button = Button.new()
+	hide_button.text = "HIDE"
+	hide_button.position = Vector2(22, -142)
+	hide_button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	hide_button.custom_minimum_size = Vector2(112, 54)
+	hide_button.pressed.connect(_toggle_hide)
+	hud.add_child(hide_button)
+	hide_button.visible = false
+	distract_button = Button.new()
+	distract_button.text = "THROW STONE"
+	distract_button.position = Vector2(-154, -142)
+	distract_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	distract_button.custom_minimum_size = Vector2(132, 54)
+	distract_button.pressed.connect(_distract_enemy)
+	hud.add_child(distract_button)
+	distract_button.visible = false
 
 func _show_menu() -> void:
 	menu_layer.visible = true
@@ -229,27 +287,37 @@ func _start_game() -> void:
 	hint_label.visible = true
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	message_label.text = "The grass moves, but there is no wind."
+	message_label.text = "There is no sky here. Only a place you have forgotten."
 	await get_tree().create_timer(5.0).timeout
 	message_label.text = ""
 
 func _process(delta: float) -> void:
 	if not started or player == null:
 		return
-	if fragment_collected and enemy and enemy.global_position.distance_to(player.global_position) > 2.2:
+	if distraction_active:
+		distraction_time -= delta
+		if distraction_time <= 0.0:
+			distraction_active = false
+	if enemy:
 		var target := player.global_position
-		target.y = enemy.global_position.y
-		enemy.look_at(target, Vector3.UP)
-		var distance := enemy.global_position.distance_to(player.global_position)
-		if distance < 55.0 and fragment_collected:
-			enemy.global_position = enemy.global_position.move_toward(player.global_position, delta * 0.72)
-		elif distance < 55.0:
-			enemy.global_position = enemy.global_position.move_toward(player.global_position, delta * 0.12)
+		if distraction_active:
+			target = distraction_target
+		elif player_hidden:
+			target = enemy.global_position
+		var distance := enemy.global_position.distance_to(target)
+		if distance > 1.4 and not player_hidden:
+			var flat_target := target
+			flat_target.y = enemy.global_position.y
+			enemy.look_at(flat_target, Vector3.UP)
+			enemy.global_position = enemy.global_position.move_toward(target, delta * (1.0 if distraction_active else 0.72))
+		enemy.rotation.z = sin(Time.get_ticks_msec() * 0.0017) * 0.025
 	if not elder_spoken and player.global_position.distance_to(Vector3(1,0,-9)) < 5.0:
 		elder_spoken = true
-		message_label.text = "The old man places something in your hand."
+		message_label.text = "The old man places a small key in your hand. It is warm."
 		await get_tree().create_timer(4.0).timeout
 		message_label.text = "“You don't remember anything?”"
+		await get_tree().create_timer(4.0).timeout
+		message_label.text = "“Then find the door that has no handle.”"
 		await get_tree().create_timer(4.0).timeout
 		message_label.text = ""
 
@@ -258,10 +326,58 @@ func _on_fragment_found(body: Node3D) -> void:
 	if fragment_collected or body != player:
 		return
 	fragment_collected = true
-	message_label.text = "A piece of something. It feels familiar."
+	message_label.text = "A piece of something. It feels familiar. The house is waiting."
 	if enemy:
 		enemy.global_position = player.global_position + Vector3(0, 0, -13)
 	await get_tree().create_timer(4.0).timeout
 	message_label.text = "A voice, somewhere in the grass: “...cry...”"
 	await get_tree().create_timer(4.0).timeout
 	message_label.text = ""
+
+
+func _on_hide_zone_entered(body: Node3D) -> void:
+	if body == player:
+		inside_hide_zone = true
+		if hide_button:
+			hide_button.visible = true
+		message_label.text = "The grass is high enough to hide you. Be still."
+
+func _on_hide_zone_exited(body: Node3D) -> void:
+	if body == player:
+		inside_hide_zone = false
+		player_hidden = false
+		if hide_button:
+			hide_button.visible = false
+		message_label.text = "You step out of the grass. It begins to follow again."
+
+func _toggle_hide() -> void:
+	if not inside_hide_zone:
+		return
+	player_hidden = not player_hidden
+	message_label.text = "You hold your breath. The footsteps pass nearby." if player_hidden else "You move again. The thing turns toward you."
+
+func _distract_enemy() -> void:
+	if not started or not enemy or player_hidden:
+		return
+	var forward := -player.global_transform.basis.z
+	distraction_target = player.global_position + forward * 13.0
+	distraction_target.y = 0.0
+	distraction_active = true
+	distraction_time = 6.0
+	message_label.text = "A stone cuts through the silence. Something follows the sound."
+
+func _on_memory_door_entered(body: Node3D) -> void:
+	if body != player or memory_door_used:
+		return
+	if not fragment_collected or not elder_spoken:
+		message_label.text = "The door is only a dark outline. Something is still missing."
+		return
+	memory_door_used = true
+	player_hidden = false
+	distraction_active = false
+	message_label.text = "The key turns, though there is no lock. The world remembers you."
+	await get_tree().create_timer(3.5).timeout
+	player.global_position = Vector3(24, 0.1, -34)
+	if enemy:
+		enemy.global_position = Vector3(42, 0, -48)
+	message_label.text = "CHAPTER I — THE HOUSE THAT REMEMBERS\nSomewhere ahead, a voice says your name."
