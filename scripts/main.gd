@@ -1,0 +1,213 @@
+extends Node3D
+
+const PlayerScript = preload("res://scripts/player.gd")
+var player: CharacterBody3D
+var message_label: Label
+var menu_layer: CanvasLayer
+var started := false
+var enemy: Node3D
+var elder_spoken := false
+
+func _ready() -> void:
+	_setup_environment()
+	_build_world()
+	_build_ui()
+	_show_menu()
+
+func _setup_environment() -> void:
+	var world_env := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.10, 0.10, 0.10)
+	sky_mat.sky_horizon_color = Color(0.24, 0.24, 0.24)
+	sky_mat.ground_bottom_color = Color(0.035, 0.035, 0.035)
+	sky_mat.ground_horizon_color = Color(0.18, 0.18, 0.18)
+	sky.sky_material = sky_mat
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.42, 0.42, 0.42)
+	env.ambient_light_energy = 0.55
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.32, 0.32, 0.32)
+	env.fog_density = 0.035
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	world_env.environment = env
+	add_child(world_env)
+	var moon := DirectionalLight3D.new()
+	moon.rotation_degrees = Vector3(-48, -28, 0)
+	moon.light_color = Color(0.72, 0.72, 0.72)
+	moon.light_energy = 0.38
+	moon.shadow_enabled = true
+	add_child(moon)
+
+func _mat(color: Color, roughness := 1.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = roughness
+	return m
+
+func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, collision := false) -> MeshInstance3D:
+	var mesh := MeshInstance3D.new()
+	var shape := BoxMesh.new()
+	shape.size = size
+	mesh.mesh = shape
+	mesh.position = pos
+	mesh.material_override = material
+	parent.add_child(mesh)
+	if collision:
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = size
+		cs.shape = bs
+		body.position = pos
+		body.add_child(cs)
+		parent.add_child(body)
+	return mesh
+
+func _build_world() -> void:
+	var ground := _mat(Color(0.48, 0.48, 0.48))
+	var dark := _mat(Color(0.16, 0.16, 0.16))
+	var wall := _mat(Color(0.58, 0.58, 0.58))
+	var roof := _mat(Color(0.25, 0.25, 0.25))
+	var grass_mat := _mat(Color(0.62, 0.62, 0.62))
+	_box(self, Vector3(180, 1, 180), Vector3(0, -0.55, 0), ground, true)
+	# A pale, uneven-looking field of knee-high grass.
+	for i in range(260):
+		var x := randf_range(-48, 48)
+		var z := randf_range(-48, 48)
+		if absf(x) < 3.5 and absf(z) < 12:
+			continue
+		var blade := _box(self, Vector3(0.055, randf_range(0.35, 0.85), 0.055), Vector3(x, 0.1, z), grass_mat)
+		blade.rotation.z = randf_range(-0.18, 0.18)
+	# A small house and a warm, isolated porch light.
+	var house := Node3D.new()
+	house.position = Vector3(0, 0, -13)
+	add_child(house)
+	_box(house, Vector3(7, 3.4, 6), Vector3(0, 1.7, 0), wall, true)
+	_box(house, Vector3(7.8, 0.35, 6.8), Vector3(0, 3.55, 0), roof)
+	_box(house, Vector3(1.2, 2.2, 0.18), Vector3(0, 1.1, 3.08), dark)
+	_box(house, Vector3(2.5, 0.18, 2), Vector3(0, 0.9, 4.1), roof, true)
+	var porch_light := OmniLight3D.new()
+	porch_light.position = Vector3(0, 3.2, 3.7)
+	porch_light.light_color = Color(1.0, 0.88, 0.66)
+	porch_light.light_energy = 1.7
+	porch_light.omni_range = 8
+	house.add_child(porch_light)
+	var elder := _make_figure(Color(0.30, 0.30, 0.30))
+	elder.position = Vector3(1.0, 0, 4.0)
+	house.add_child(elder)
+	# Sparse lamps fade into the fog.
+	for p in [Vector3(-8,0,-4), Vector3(11,0,-24), Vector3(-15,0,-30), Vector3(18,0,9)]:
+		_box(self, Vector3(0.12, 4.5, 0.12), p + Vector3(0,2.25,0), dark)
+		var bulb := OmniLight3D.new()
+		bulb.position = p + Vector3(0,4.2,0)
+		bulb.light_color = Color(0.78,0.78,0.78)
+		bulb.light_energy = 0.65
+		bulb.omni_range = 7
+		add_child(bulb)
+	# A distant creature silhouette.
+	enemy = _make_figure(Color(0.10, 0.10, 0.10), true)
+	enemy.position = Vector3(8, 0, -28)
+	add_child(enemy)
+	player = CharacterBody3D.new()
+	player.set_script(PlayerScript)
+	player.position = Vector3(0, 0.1, 5)
+	add_child(player)
+
+func _make_figure(color: Color, monster := false) -> Node3D:
+	var root := Node3D.new()
+	var material := _mat(color)
+	var torso := MeshInstance3D.new()
+	var body_mesh := CapsuleMesh.new()
+	body_mesh.radius = 0.42 if monster else 0.32
+	body_mesh.height = 1.65 if monster else 1.35
+	torso.mesh = body_mesh
+	torso.position.y = 1.0
+	torso.material_override = material
+	root.add_child(torso)
+	var head := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.28 if monster else 0.22
+	head.mesh = sphere
+	head.position.y = 1.95
+	head.material_override = material
+	root.add_child(head)
+	if monster:
+		for side in [-1.0, 1.0]:
+			var limb := MeshInstance3D.new()
+			var limb_mesh := BoxMesh.new()
+			limb_mesh.size = Vector3(0.16, 1.3, 0.18)
+			limb.mesh = limb_mesh
+			limb.position = Vector3(side * 0.65, 0.55, 0)
+			limb.material_override = material
+			root.add_child(limb)
+	return root
+
+func _build_ui() -> void:
+	menu_layer = CanvasLayer.new()
+	add_child(menu_layer)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_layer.add_child(root)
+	var title := Label.new()
+	title.text = "THE LAST PUZZLE"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 34)
+	title.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	title.position = Vector2(-220, 95)
+	title.size = Vector2(440, 60)
+	root.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = "You have been here before."
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	subtitle.position = Vector2(-220, 155)
+	subtitle.size = Vector2(440, 40)
+	root.add_child(subtitle)
+	var start := Button.new()
+	start.text = "BEGIN"
+	start.custom_minimum_size = Vector2(190, 54)
+	start.set_anchors_preset(Control.PRESET_CENTER)
+	start.position = Vector2(-95, 10)
+	start.pressed.connect(_start_game)
+	root.add_child(start)
+	message_label = Label.new()
+	message_label.text = ""
+	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	message_label.position = Vector2(-280, -110)
+	message_label.size = Vector2(560, 50)
+	root.add_child(message_label)
+
+func _show_menu() -> void:
+	menu_layer.visible = true
+
+func _start_game() -> void:
+	started = true
+	menu_layer.visible = false
+	if not OS.has_feature("mobile"):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	message_label.text = "The grass moves, but there is no wind."
+	await get_tree().create_timer(5.0).timeout
+	message_label.text = ""
+
+func _process(delta: float) -> void:
+	if not started or player == null:
+		return
+	if enemy and enemy.global_position.distance_to(player.global_position) > 5.0:
+		var target := player.global_position
+		target.y = enemy.global_position.y
+		enemy.look_at(target, Vector3.UP)
+		var distance := enemy.global_position.distance_to(player.global_position)
+		if distance < 24.0:
+			enemy.global_position = enemy.global_position.move_toward(player.global_position, delta * 0.45)
+	if not elder_spoken and player.global_position.distance_to(Vector3(1,0,-9)) < 5.0:
+		elder_spoken = true
+		message_label.text = "The old man places something in your hand."
+		await get_tree().create_timer(4.0).timeout
+		message_label.text = "“You don't remember anything?”"
+		await get_tree().create_timer(4.0).timeout
+		message_label.text = ""
