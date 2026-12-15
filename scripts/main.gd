@@ -18,6 +18,8 @@ var distraction_time := 0.0
 var hide_button: Button
 var distract_button: Button
 var memory_door_used := false
+var chapter_two := false
+var echoes_found := 0
 
 func _ready() -> void:
 	_setup_environment()
@@ -175,6 +177,7 @@ func _build_world() -> void:
 	door_area.add_child(door_shape)
 	door_area.body_entered.connect(_on_memory_door_entered)
 	add_child(door_area)
+	_build_memory_garden()
 	# A distant creature silhouette.
 	enemy = _make_figure(Color(0.10, 0.10, 0.10), true)
 	enemy.position = Vector3(8, 0, -28)
@@ -379,6 +382,88 @@ func _on_memory_door_entered(body: Node3D) -> void:
 	message_label.text = "The key turns, though there is no lock. The world remembers you."
 	await get_tree().create_timer(3.5).timeout
 	player.global_position = Vector3(24, 0.1, -34)
+	chapter_two = true
+	echoes_found = 0
 	if enemy:
 		enemy.global_position = Vector3(42, 0, -48)
 	message_label.text = "CHAPTER I — THE HOUSE THAT REMEMBERS\nSomewhere ahead, a voice says your name."
+
+
+func _build_memory_garden() -> void:
+	var stone_mat := _mat(Color(0.22, 0.22, 0.22))
+	var echo_mat := _mat(Color(0.82, 0.84, 0.88), 0.12)
+	var positions := [Vector3(24, 0.7, -43), Vector3(35, 0.7, -34), Vector3(13, 0.7, -34)]
+	for i in range(3):
+		var p: Vector3 = positions[i]
+		var monolith := _box(self, Vector3(1.0, 3.0, 0.7), p + Vector3(0, 1.5, 0), stone_mat)
+		monolith.rotation.y = float(i) * 0.8
+		var echo_area := Area3D.new()
+		echo_area.position = p + Vector3(0, 0.9, 0)
+		var echo_collision := CollisionShape3D.new()
+		var echo_sphere := SphereShape3D.new()
+		echo_sphere.radius = 1.5
+		echo_collision.shape = echo_sphere
+		echo_area.add_child(echo_collision)
+		var echo_mesh := MeshInstance3D.new()
+		var echo_orb := SphereMesh.new()
+		echo_orb.radius = 0.2
+		echo_orb.height = 0.4
+		echo_mesh.mesh = echo_orb
+		echo_mesh.material_override = echo_mat
+		echo_area.add_child(echo_mesh)
+		var glow := OmniLight3D.new()
+		glow.light_color = Color(0.72, 0.78, 0.9)
+		glow.light_energy = 0.55
+		glow.omni_range = 4.0
+		echo_area.add_child(glow)
+		echo_area.body_entered.connect(_on_echo_found.bind(i))
+		add_child(echo_area)
+	# The exit is visible from the garden, but remains silent until all echoes are found.
+	var arch_mat := _mat(Color(0.08, 0.08, 0.08))
+	_box(self, Vector3(0.3, 3.8, 0.4), Vector3(22.8, 1.9, -18.5), arch_mat)
+	_box(self, Vector3(0.3, 3.8, 0.4), Vector3(25.2, 1.9, -18.5), arch_mat)
+	_box(self, Vector3(2.7, 0.3, 0.4), Vector3(24, 3.8, -18.5), arch_mat)
+	var exit_area := Area3D.new()
+	exit_area.position = Vector3(24, 1.0, -18.5)
+	var exit_shape := CollisionShape3D.new()
+	var exit_box := BoxShape3D.new()
+	exit_box.size = Vector3(2.2, 2.8, 2.0)
+	exit_shape.shape = exit_box
+	exit_area.add_child(exit_shape)
+	exit_area.body_entered.connect(_on_garden_exit_entered)
+	add_child(exit_area)
+
+func _on_echo_found(body: Node3D, index: int) -> void:
+	if body != player or not chapter_two:
+		return
+	# Each echo can only be collected once; remove its Area3D after collection.
+	var area_name := "Echo_" + str(index)
+	if get_node_or_null(area_name) != null:
+		return
+	var marker := Node3D.new()
+	marker.name = area_name
+	add_child(marker)
+	echoes_found += 1
+	var lines := [
+		"An echo: a porch light in a room that no longer exists.",
+		"An echo: someone laughing behind a closed door.",
+		"An echo: your own voice, asking to be let out."
+	]
+	message_label.text = lines[index]
+	# Hide the collected glow so it cannot be gathered again.
+	for node in get_children():
+		if node is Area3D and node.body_entered.is_connected(_on_echo_found):
+			pass
+	if echoes_found == 3:
+		await get_tree().create_timer(3.0).timeout
+		message_label.text = "The three echoes fit together. The garden has been waiting for this sound."
+		await get_tree().create_timer(3.0).timeout
+		message_label.text = "The far doorway is open. Do not look back."
+
+func _on_garden_exit_entered(body: Node3D) -> void:
+	if body != player:
+		return
+	if echoes_found < 3:
+		message_label.text = "The doorway has no voice yet. Three echoes are missing."
+		return
+	message_label.text = "Beyond the doorway, the grass is growing upside down. Your journey continues."
