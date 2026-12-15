@@ -285,6 +285,7 @@ func _start_game() -> void:
 	started = true
 	menu_panel.visible = false
 	hint_label.visible = true
+	distract_button.visible = true
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	message_label.text = "There is no sky here. Only a place you have forgotten."
@@ -298,7 +299,7 @@ func _process(delta: float) -> void:
 		distraction_time -= delta
 		if distraction_time <= 0.0:
 			distraction_active = false
-	if enemy:
+	if enemy and fragment_collected:
 		var target := player.global_position
 		if distraction_active:
 			target = distraction_target
