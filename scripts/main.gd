@@ -206,7 +206,10 @@ func _build_ui() -> void:
 	message_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	message_label.position = Vector2(-280, -110)
 	message_label.size = Vector2(560, 50)
-	root.add_child(message_label)
+	var hud := Control.new()
+	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_layer.add_child(hud)
+	hud.add_child(message_label)
 	hint_label = Label.new()
 	hint_label.text = "LEFT SIDE: MOVE     RIGHT SIDE: LOOK"
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -214,7 +217,7 @@ func _build_ui() -> void:
 	hint_label.position = Vector2(-250, -42)
 	hint_label.size = Vector2(500, 30)
 	hint_label.add_theme_font_size_override("font_size", 14)
-	root.add_child(hint_label)
+	hud.add_child(hint_label)
 	hint_label.visible = false
 
 func _show_menu() -> void:
@@ -233,7 +236,7 @@ func _start_game() -> void:
 func _process(delta: float) -> void:
 	if not started or player == null:
 		return
-	if enemy and enemy.global_position.distance_to(player.global_position) > 2.2:
+	if fragment_collected and enemy and enemy.global_position.distance_to(player.global_position) > 2.2:
 		var target := player.global_position
 		target.y = enemy.global_position.y
 		enemy.look_at(target, Vector3.UP)
