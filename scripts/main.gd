@@ -1,4 +1,5 @@
 extends Node3D
+# Startup camera is kept independent from the player spring arm for Android reliability.
 
 const PlayerScript = preload("res://scripts/player.gd")
 var player: CharacterBody3D
