@@ -14,6 +14,8 @@ var camera_pivot: Node3D
 var pitch := -0.12
 var invert_look := false
 var visual: Node3D
+var body_collision: CollisionShape3D
+var crouched := false
 var left_arm: Node3D
 var right_arm: Node3D
 var left_leg: Node3D
@@ -22,13 +24,13 @@ var walk_clock := 0.0
 var idle_clock := 0.0
 
 func _ready() -> void:
-	var collision := CollisionShape3D.new()
+	body_collision = CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.29
 	capsule.height = 1.72
-	collision.shape = capsule
-	collision.position.y = 0.86
-	add_child(collision)
+	body_collision.shape = capsule
+	body_collision.position.y = 0.86
+	add_child(body_collision)
 
 	_build_character()
 
@@ -49,6 +51,17 @@ func _ready() -> void:
 	camera_pivot.rotation.x = pitch
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func set_crouched(value: bool) -> void:
+	crouched = value
+	if body_collision and body_collision.shape is CapsuleShape3D:
+		var capsule := body_collision.shape as CapsuleShape3D
+		capsule.height = 1.08 if crouched else 1.72
+		body_collision.position.y = 0.54 if crouched else 0.86
+	if camera_pivot:
+		var tween := create_tween()
+		tween.tween_property(camera_pivot, "position:y", 0.92 if crouched else 1.38, 0.22)
+	walk_speed = 1.65 if crouched else float(get_meta("normal_walk_speed", 3.2))
 
 func _make_material(color: Color, roughness := 1.0) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -196,10 +209,11 @@ func _physics_process(delta: float) -> void:
 	if not OS.has_feature("mobile"):
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input.x, 0, input.y)).normalized()
-	var target_x := direction.x * walk_speed
-	var target_z := direction.z * walk_speed
+	var target_x := direction.x * effective_speed
+	var target_z := direction.z * effective_speed
 	velocity.x = move_toward(velocity.x, target_x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, target_z, acceleration * delta)
+	var effective_speed := walk_speed * (0.52 if crouched else 1.0)
 	if input.length_squared() > 0.001 and visual:
 		var target_yaw := atan2(-input.x, -input.y)
 		visual.rotation.y = lerp_angle(visual.rotation.y, target_yaw, minf(delta * 10.0, 1.0))
