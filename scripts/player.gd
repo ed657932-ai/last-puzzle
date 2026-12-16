@@ -37,9 +37,10 @@ func _ready() -> void:
 	spring.spring_length = 4.1
 	spring.margin = 0.18
 	spring.position = Vector3.ZERO
+	spring.add_excluded_object(get_rid())
 	camera_pivot.add_child(spring)
 	camera = Camera3D.new()
-	camera.position = Vector3(0, 0.12, 4.1)
+	camera.position = Vector3(0.18, 0.12, 0.0)
 	camera.fov = 72.0
 	spring.add_child(camera)
 	camera.current = true
