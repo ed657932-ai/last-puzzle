@@ -588,8 +588,10 @@ func _add_slider(parent: VBoxContainer, key: String, min_value: float, max_value
 	return slider
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and started:
-		_toggle_pause_menu()
+	if event is InputEventKey and event.pressed and not event.echo and started:
+		# Desktop Escape and Android system Back both open the in-game pause/settings screen.
+		if event.keycode == KEY_ESCAPE or event.keycode == KEY_BACK:
+			_toggle_pause_menu()
 
 func _show_menu() -> void:
 	mobile_joystick.visible = false
