@@ -319,7 +319,7 @@ func _ui(key: String) -> String:
 		"zh": {"begin":"开始","subtitle":"你以前来过这里。","settings":"设置","back":"返回","graphics":"画面","language":"语言","sound":"声音","controls":"控制","low":"低","medium":"中","high":"高","master":"主音量","ambience":"环境音","voices":"人声","sensitivity":"视角灵敏度","speed":"移动速度","invert":"反转垂直视角","move_hint":"左侧：移动     右侧：视角","hide":"躲藏","throw":"扔石头","resume":"继续"},
 		"ja": {"begin":"はじめる","subtitle":"ここに来たことがある。","settings":"設定","back":"戻る","graphics":"グラフィック","language":"言語","sound":"サウンド","controls":"操作","low":"低","medium":"中","high":"高","master":"全体音量","ambience":"環境音","voices":"声","sensitivity":"視点感度","speed":"移動速度","invert":"上下視点を反転","move_hint":"左側：移動     右側：視点操作","hide":"隠れる","throw":"石を投げる","resume":"再開"}
 	}
-	var lang := ["uk", "pl", "en", "ru", "zh", "ja"][clampi(int(settings.language), 0, 5)]
+	var lang: String = ["uk", "pl", "en", "ru", "zh", "ja"][clampi(int(settings.language), 0, 5)]
 	return words[lang].get(key, key)
 
 func _build_ui() -> void:
