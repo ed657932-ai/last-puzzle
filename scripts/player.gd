@@ -61,7 +61,6 @@ func set_crouched(value: bool) -> void:
 	if camera_pivot:
 		var tween := create_tween()
 		tween.tween_property(camera_pivot, "position:y", 0.92 if crouched else 1.38, 0.22)
-	walk_speed = 1.65 if crouched else float(get_meta("normal_walk_speed", 3.2))
 
 func _make_material(color: Color, roughness := 1.0) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
