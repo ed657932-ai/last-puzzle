@@ -19,6 +19,7 @@ var distraction_target := Vector3.ZERO
 var distraction_time := 0.0
 var hide_button: Button
 var distract_button: Button
+var pause_button: Button
 var memory_door_used := false
 var chapter_two := false
 var echoes_found := 0
@@ -494,13 +495,14 @@ func _build_ui() -> void:
 	distract_button.pressed.connect(_distract_enemy)
 	hud.add_child(distract_button)
 	distract_button.visible = false
-	var pause_button := Button.new()
+	pause_button = Button.new()
 	pause_button.text = "Ⅱ"
 	pause_button.position = Vector2(-72, 18)
 	pause_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	pause_button.custom_minimum_size = Vector2(54, 48)
 	pause_button.pressed.connect(_toggle_pause_menu)
 	hud.add_child(pause_button)
+	pause_button.visible = false
 	_apply_settings()
 
 func _add_section(parent: VBoxContainer, key: String) -> void:
@@ -666,6 +668,7 @@ func _start_game() -> void:
 	mobile_joystick.visible = OS.has_feature("mobile")
 	menu_panel.visible = false
 	settings_panel.visible = false
+	pause_button.visible = true
 	hint_label.visible = false
 	distract_button.visible = false
 	if not OS.has_feature("mobile"):
