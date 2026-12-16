@@ -53,6 +53,7 @@ var grass_chunk_queue: Array[Vector2i] = []
 var grass_chunk_size := 16.0
 var grass_chunk_radius := 1
 var last_grass_center := Vector2i(99999, 99999)
+var whisper_timer := 13.0
 
 func _ready() -> void:
 	_load_settings()
@@ -134,6 +135,36 @@ func _play_soft_tone(frequency: float, duration: float, gain: float = 0.12) -> v
 	sound.stream = wave
 	sound.bus = "Ambience"
 	sound.volume_db = linear_to_db(maxf(gain, 0.001))
+	sound.finished.connect(sound.queue_free)
+	add_child(sound)
+	sound.play()
+
+func _play_distant_whisper() -> void:
+	# A brief, wordless formant-like breath. Kept rare and quiet so it never becomes a looped annoyance.
+	var rate := 11025
+	var count := int(rate * 1.9)
+	var wave := AudioStreamWAV.new()
+	wave.format = AudioStreamWAV.FORMAT_16_BITS
+	wave.mix_rate = rate
+	wave.stereo = false
+	var bytes := PackedByteArray()
+	bytes.resize(count * 2)
+	var breath := 0.0
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var envelope := minf(t / 0.24, 1.0) * minf((1.9 - t) / 0.48, 1.0)
+		var drift := sin(TAU * 0.31 * t)
+		breath = lerpf(breath, randf_range(-1.0, 1.0), 0.018)
+		var voice := sin(TAU * (178.0 + drift * 13.0) * t) * 0.36
+		voice += sin(TAU * (510.0 + drift * 42.0) * t) * 0.16
+		voice += sin(TAU * (735.0 - drift * 28.0) * t) * 0.08
+		voice += breath * 0.22
+		bytes.encode_s16(i * 2, int(clampf(voice * envelope, -1.0, 1.0) * 3100.0))
+	wave.data = bytes
+	var sound := AudioStreamPlayer.new()
+	sound.stream = wave
+	sound.bus = "Voices"
+	sound.volume_db = -20.0
 	sound.finished.connect(sound.queue_free)
 	add_child(sound)
 	sound.play()
@@ -1130,6 +1161,10 @@ func _process(delta: float) -> void:
 			player.camera_pivot.rotation.y = sin(menu_time * 0.18) * 0.055
 		return
 	_process_ambient_life(delta)
+	whisper_timer -= delta
+	if whisper_timer <= 0.0:
+		_play_distant_whisper()
+		whisper_timer = randf_range(24.0, 39.0)
 	if distraction_active:
 		distraction_time -= delta
 		if distraction_time <= 0.0:
