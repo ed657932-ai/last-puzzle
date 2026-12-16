@@ -4,6 +4,7 @@ extends CharacterBody3D
 @export var mouse_sensitivity := 0.0025
 @export var touch_sensitivity := 0.004
 var gravity := 18.0
+var acceleration := 14.0
 var joystick := Vector2.ZERO
 var look_touch := -1
 var move_touch := -1
@@ -191,8 +192,13 @@ func _physics_process(delta: float) -> void:
 	if not OS.has_feature("mobile"):
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input.x, 0, input.y)).normalized()
-	velocity.x = direction.x * walk_speed
-	velocity.z = direction.z * walk_speed
+	var target_x := direction.x * walk_speed
+	var target_z := direction.z * walk_speed
+	velocity.x = move_toward(velocity.x, target_x, acceleration * delta)
+	velocity.z = move_toward(velocity.z, target_z, acceleration * delta)
+	if direction.length_squared() > 0.001:
+		var target_yaw := atan2(-direction.x, -direction.z)
+		rotation.y = lerp_angle(rotation.y, target_yaw, minf(delta * 10.0, 1.0))
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	else:
