@@ -75,7 +75,9 @@ func _setup_environment() -> void:
 	env.ambient_light_energy = 0.55
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.32, 0.32, 0.32)
-	env.fog_density = 0.035
+	env.fog_density = 0.052
+env.fog_sky_affect = 0.28
+env.fog_aerial_perspective = 0.18
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world_env.environment = env
 	add_child(world_env)
@@ -271,6 +273,8 @@ func _build_world() -> void:
 	player.position = Vector3(0, 0.1, 5)
 	add_child(player)
 	_build_ambient_life()
+	# Populate the starting clearing while the title screen is visible.
+	_update_grass_streaming()
 
 func _make_figure(color: Color, monster := false) -> Node3D:
 	var root := Node3D.new()
@@ -835,9 +839,12 @@ func _process_ambient_life(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if not started or player == null:
+	if player == null:
 		return
+	# Keep the nearby world streamed even behind the title screen.
 	_update_grass_streaming()
+	if not started:
+		return
 	_process_ambient_life(delta)
 	if distraction_active:
 		distraction_time -= delta
