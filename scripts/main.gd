@@ -20,6 +20,7 @@ var distraction_active := false
 var distraction_target := Vector3.ZERO
 var distraction_time := 0.0
 var hide_button: Button
+var crouch_button: Button
 var distract_button: Button
 var pause_button: Button
 var memory_door_used := false
@@ -332,7 +333,18 @@ func _build_world() -> void:
 	_update_grass_streaming()
 
 func _make_figure(color: Color, monster := false) -> Node3D:
-	var root := Node3D.new()
+	var root: Node3D
+	if monster:
+		root = CharacterBody3D.new()
+		var body_collision := CollisionShape3D.new()
+		var body_capsule := CapsuleShape3D.new()
+		body_capsule.radius = 0.48
+		body_capsule.height = 2.25
+		body_collision.shape = body_capsule
+		body_collision.position.y = 1.05
+		root.add_child(body_collision)
+	else:
+		root = Node3D.new()
 	var material := _mat(color)
 	var torso := MeshInstance3D.new()
 	var body_mesh := CapsuleMesh.new()
@@ -380,12 +392,12 @@ func _save_settings() -> void:
 
 func _ui(key: String) -> String:
 	var words := {
-		"en": {"begin":"BEGIN","subtitle":"You have been here before.","settings":"SETTINGS","back":"BACK","graphics":"GRAPHICS","language":"LANGUAGE","sound":"SOUND","controls":"CONTROLS","low":"LOW","medium":"MEDIUM","high":"HIGH","master":"MASTER VOLUME","ambience":"AMBIENCE","voices":"VOICES","sensitivity":"LOOK SENSITIVITY","speed":"MOVEMENT SPEED","invert":"INVERT VERTICAL LOOK","move_hint":"LEFT SIDE: MOVE     RIGHT SIDE: LOOK","hide":"HIDE","throw":"THROW STONE","resume":"RESUME"},
-		"uk": {"begin":"ПОЧАТИ","subtitle":"Ти вже бував тут раніше.","settings":"НАЛАШТУВАННЯ","back":"НАЗАД","graphics":"ГРАФІКА","language":"МОВА","sound":"ЗВУК","controls":"КЕРУВАННЯ","low":"НИЗЬКА","medium":"СЕРЕДНЯ","high":"ВИСОКА","master":"ЗАГАЛЬНА ГУЧНІСТЬ","ambience":"АТМОСФЕРА","voices":"ГОЛОСИ","sensitivity":"ЧУТЛИВІСТЬ ОГЛЯДУ","speed":"ШВИДКІСТЬ РУХУ","invert":"ІНВЕРТУВАТИ ВЕРТИКАЛЬНИЙ ОГЛЯД","move_hint":"ЛІВА ЧАСТИНА: РУХ     ПРАВА: ОГЛЯД","hide":"СХОВАТИСЯ","throw":"КИНУТИ КАМІНЬ","resume":"ПРОДОВЖИТИ"},
-		"pl": {"begin":"ROZPOCZNIJ","subtitle":"Już tu kiedyś byłeś.","settings":"USTAWIENIA","back":"WRÓĆ","graphics":"GRAFIKA","language":"JĘZYK","sound":"DŹWIĘK","controls":"STEROWANIE","low":"NISKA","medium":"ŚREDNIA","high":"WYSOKA","master":"GŁOŚNOŚĆ GŁÓWNA","ambience":"ATMOSFERA","voices":"GŁOSY","sensitivity":"CZUŁOŚĆ ROZGLĄDANIA","speed":"PRĘDKOŚĆ RUCHU","invert":"ODWRÓĆ OŚ PIONOWĄ","move_hint":"LEWA STRONA: RUCH     PRAWA: ROZGLĄDANIE","hide":"UKRYJ SIĘ","throw":"RZUĆ KAMIENIEM","resume":"WRÓĆ DO GRY"},
-		"ru": {"begin":"НАЧАТЬ","subtitle":"Ты уже бывал здесь раньше.","settings":"НАСТРОЙКИ","back":"НАЗАД","graphics":"ГРАФИКА","language":"ЯЗЫК","sound":"ЗВУК","controls":"УПРАВЛЕНИЕ","low":"НИЗКАЯ","medium":"СРЕДНЯЯ","high":"ВЫСОКАЯ","master":"ОБЩАЯ ГРОМКОСТЬ","ambience":"АТМОСФЕРА","voices":"ГОЛОСА","sensitivity":"ЧУВСТВИТЕЛЬНОСТЬ ОБЗОРА","speed":"СКОРОСТЬ ДВИЖЕНИЯ","invert":"ИНВЕРТИРОВАТЬ ВЕРТИКАЛЬНЫЙ ОБЗОР","move_hint":"СЛЕВА: ДВИЖЕНИЕ     СПРАВА: ОБЗОР","hide":"СПРЯТАТЬСЯ","throw":"БРОСИТЬ КАМЕНЬ","resume":"ПРОДОЛЖИТЬ"},
-		"zh": {"begin":"开始","subtitle":"你以前来过这里。","settings":"设置","back":"返回","graphics":"画面","language":"语言","sound":"声音","controls":"控制","low":"低","medium":"中","high":"高","master":"主音量","ambience":"环境音","voices":"人声","sensitivity":"视角灵敏度","speed":"移动速度","invert":"反转垂直视角","move_hint":"左侧：移动     右侧：视角","hide":"躲藏","throw":"扔石头","resume":"继续"},
-		"ja": {"begin":"はじめる","subtitle":"ここに来たことがある。","settings":"設定","back":"戻る","graphics":"グラフィック","language":"言語","sound":"サウンド","controls":"操作","low":"低","medium":"中","high":"高","master":"全体音量","ambience":"環境音","voices":"声","sensitivity":"視点感度","speed":"移動速度","invert":"上下視点を反転","move_hint":"左側：移動     右側：視点操作","hide":"隠れる","throw":"石を投げる","resume":"再開"}
+		"en": {"begin":"BEGIN","subtitle":"You have been here before.","settings":"SETTINGS","back":"BACK","graphics":"GRAPHICS","language":"LANGUAGE","sound":"SOUND","controls":"CONTROLS","low":"LOW","medium":"MEDIUM","high":"HIGH","master":"MASTER VOLUME","ambience":"AMBIENCE","voices":"VOICES","sensitivity":"LOOK SENSITIVITY","speed":"MOVEMENT SPEED","invert":"INVERT VERTICAL LOOK","move_hint":"LEFT SIDE: MOVE     RIGHT SIDE: LOOK","hide":"HIDE","crouch":"CROUCH","throw":"THROW STONE","resume":"RESUME"},
+		"uk": {"begin":"ПОЧАТИ","subtitle":"Ти вже бував тут раніше.","settings":"НАЛАШТУВАННЯ","back":"НАЗАД","graphics":"ГРАФІКА","language":"МОВА","sound":"ЗВУК","controls":"КЕРУВАННЯ","low":"НИЗЬКА","medium":"СЕРЕДНЯ","high":"ВИСОКА","master":"ЗАГАЛЬНА ГУЧНІСТЬ","ambience":"АТМОСФЕРА","voices":"ГОЛОСИ","sensitivity":"ЧУТЛИВІСТЬ ОГЛЯДУ","speed":"ШВИДКІСТЬ РУХУ","invert":"ІНВЕРТУВАТИ ВЕРТИКАЛЬНИЙ ОГЛЯД","move_hint":"ЛІВА ЧАСТИНА: РУХ     ПРАВА: ОГЛЯД","hide":"ПРИСІСТИ","crouch":"ПРИСІСТИ","throw":"КИНУТИ КАМІНЬ","resume":"ПРОДОВЖИТИ"},
+		"pl": {"begin":"ROZPOCZNIJ","subtitle":"Już tu kiedyś byłeś.","settings":"USTAWIENIA","back":"WRÓĆ","graphics":"GRAFIKA","language":"JĘZYK","sound":"DŹWIĘK","controls":"STEROWANIE","low":"NISKA","medium":"ŚREDNIA","high":"WYSOKA","master":"GŁOŚNOŚĆ GŁÓWNA","ambience":"ATMOSFERA","voices":"GŁOSY","sensitivity":"CZUŁOŚĆ ROZGLĄDANIA","speed":"PRĘDKOŚĆ RUCHU","invert":"ODWRÓĆ OŚ PIONOWĄ","move_hint":"LEWA STRONA: RUCH     PRAWA: ROZGLĄDANIE","hide":"KUCNIJ","crouch":"KUCNIJ","throw":"RZUĆ KAMIENIEM","resume":"WRÓĆ DO GRY"},
+		"ru": {"begin":"НАЧАТЬ","subtitle":"Ты уже бывал здесь раньше.","settings":"НАСТРОЙКИ","back":"НАЗАД","graphics":"ГРАФИКА","language":"ЯЗЫК","sound":"ЗВУК","controls":"УПРАВЛЕНИЕ","low":"НИЗКАЯ","medium":"СРЕДНЯЯ","high":"ВЫСОКАЯ","master":"ОБЩАЯ ГРОМКОСТЬ","ambience":"АТМОСФЕРА","voices":"ГОЛОСА","sensitivity":"ЧУВСТВИТЕЛЬНОСТЬ ОБЗОРА","speed":"СКОРОСТЬ ДВИЖЕНИЯ","invert":"ИНВЕРТИРОВАТЬ ВЕРТИКАЛЬНЫЙ ОБЗОР","move_hint":"СЛЕВА: ДВИЖЕНИЕ     СПРАВА: ОБЗОР","hide":"ПРИСЕСТЬ","crouch":"ПРИСЕСТЬ","throw":"БРОСИТЬ КАМЕНЬ","resume":"ПРОДОЛЖИТЬ"},
+		"zh": {"begin":"开始","subtitle":"你以前来过这里。","settings":"设置","back":"返回","graphics":"画面","language":"语言","sound":"声音","controls":"控制","low":"低","medium":"中","high":"高","master":"主音量","ambience":"环境音","voices":"人声","sensitivity":"视角灵敏度","speed":"移动速度","invert":"反转垂直视角","move_hint":"左侧：移动     右侧：视角","hide":"蹲下","crouch":"蹲下","throw":"扔石头","resume":"继续"},
+		"ja": {"begin":"はじめる","subtitle":"ここに来たことがある。","settings":"設定","back":"戻る","graphics":"グラフィック","language":"言語","sound":"サウンド","controls":"操作","low":"低","medium":"中","high":"高","master":"全体音量","ambience":"環境音","voices":"声","sensitivity":"視点感度","speed":"移動速度","invert":"上下視点を反転","move_hint":"左側：移動     右側：視点操作","hide":"しゃがむ","crouch":"しゃがむ","throw":"石を投げる","resume":"再開"}
 	}
 	var lang: String = ["uk", "pl", "en", "ru", "zh", "ja"][clampi(int(settings.language), 0, 5)]
 	return words[lang].get(key, key)
@@ -428,14 +440,21 @@ func _build_ui() -> void:
 	menu_box.add_child(settings_menu_button)
 
 	settings_panel = PanelContainer.new()
-	settings_panel.set_anchors_preset(Control.PRESET_CENTER)
-	settings_panel.position = Vector2(-250, -260)
-	settings_panel.size = Vector2(500, 520)
-	settings_panel.custom_minimum_size = Vector2(500, 520)
+	settings_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	settings_panel.offset_left = 14
+	settings_panel.offset_top = 14
+	settings_panel.offset_right = -14
+	settings_panel.offset_bottom = -14
 	menu_layer.add_child(settings_panel)
+	var settings_scroll := ScrollContainer.new()
+	settings_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	settings_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	settings_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	settings_panel.add_child(settings_scroll)
 	var settings_box := VBoxContainer.new()
-	settings_box.add_theme_constant_override("separation", 7)
-	settings_panel.add_child(settings_box)
+	settings_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	settings_box.add_theme_constant_override("separation", 10)
+	settings_scroll.add_child(settings_box)
 	var settings_title := Label.new()
 	settings_title.text = _ui("settings")
 	settings_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -541,14 +560,14 @@ func _build_ui() -> void:
 	mobile_joystick.add_child(pad_label)
 	mobile_joystick.visible = false
 
-	hide_button = Button.new()
-	hide_button.text = _ui("hide")
-	hide_button.position = Vector2(22, -142)
-	hide_button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	hide_button.custom_minimum_size = Vector2(112, 54)
-	hide_button.pressed.connect(_toggle_hide)
-	hud.add_child(hide_button)
-	hide_button.visible = false
+	crouch_button = Button.new()
+	crouch_button.text = _ui("crouch")
+	crouch_button.position = Vector2(-150, -150)
+	crouch_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	crouch_button.custom_minimum_size = Vector2(112, 54)
+	crouch_button.pressed.connect(_toggle_crouch)
+	hud.add_child(crouch_button)
+	crouch_button.visible = false
 	distract_button = Button.new()
 	distract_button.text = _ui("throw")
 	distract_button.position = Vector2(-154, -142)
@@ -583,7 +602,7 @@ func _add_slider(parent: VBoxContainer, key: String, min_value: float, max_value
 	slider.max_value = max_value
 	slider.step = step
 	slider.value = initial
-	slider.custom_minimum_size = Vector2(430, 20)
+	slider.custom_minimum_size = Vector2(260, 28)
 	slider.value_changed.connect(callback)
 	row.add_child(slider)
 	parent.add_child(row)
@@ -642,7 +661,20 @@ func _on_graphics_changed(value: int) -> void:
 func _on_language_changed(value: int) -> void:
 	settings.language = value
 	_save_settings()
-	get_tree().reload_current_scene()
+	# Language changes must never restart the world or reset the player's position.
+	if settings_menu_button:
+		settings_menu_button.text = _ui("settings")
+	if pause_button and not started:
+		pause_button.text = "Ⅱ"
+	if hide_button:
+		hide_button.text = _ui("crouch")
+	if distract_button:
+		distract_button.text = _ui("throw")
+	if hint_label:
+		hint_label.text = _ui("move_hint")
+	for node in settings_panel.find_children("*", "Label", true, false):
+		if node.has_meta("language_key"):
+			node.text = _ui(str(node.get_meta("language_key")))
 
 func _on_master_changed(value: float) -> void:
 	settings.master = value
@@ -775,6 +807,7 @@ func _start_game() -> void:
 	pause_button.visible = true
 	hint_label.visible = true
 	distract_button.visible = true
+	crouch_button.visible = true
 
 func _update_grass_streaming() -> void:
 	if player == null or grass_material == null:
@@ -956,17 +989,36 @@ func _process(delta: float) -> void:
 		var target := player.global_position
 		if distraction_active:
 			target = distraction_target
-		elif player_hidden:
-			target = enemy.global_position
-		var distance := enemy.global_position.distance_to(target)
-		if distance > 1.4 and not player_hidden:
-			var flat_target := target
-			flat_target.y = enemy.global_position.y
-			enemy.look_at(flat_target, Vector3.UP)
-			enemy.global_position = enemy.global_position.move_toward(target, delta * (1.0 if distraction_active else 0.72))
-		elif not player_hidden and not distraction_active and not creature_cooldown and enemy.global_position.distance_to(player.global_position) < 1.7:
-			_creature_caught_player()
-		enemy.rotation.z = sin(Time.get_ticks_msec() * 0.0017) * 0.025
+		var enemy_body := enemy as CharacterBody3D
+		if enemy_body:
+			var to_target := target - enemy.global_position
+			to_target.y = 0.0
+			var distance := to_target.length()
+			if distance > 1.35:
+				var desired := to_target.normalized()
+				# A short obstacle probe steers the creature around house walls instead of through them.
+				var space := get_world_3d().direct_space_state
+				var probe := PhysicsRayQueryParameters3D.create(enemy.global_position + Vector3.UP * 0.9, enemy.global_position + Vector3.UP * 0.9 + desired * 1.8)
+				probe.exclude = [enemy_body.get_rid()]
+				var hit := space.intersect_ray(probe)
+				if not hit.is_empty():
+					var side := Vector3(-desired.z, 0.0, desired.x)
+					var left_probe := PhysicsRayQueryParameters3D.create(enemy.global_position + Vector3.UP * 0.9, enemy.global_position + Vector3.UP * 0.9 + side * 2.0)
+					left_probe.exclude = [enemy_body.get_rid()]
+					var right_probe := PhysicsRayQueryParameters3D.create(enemy.global_position + Vector3.UP * 0.9, enemy.global_position + Vector3.UP * 0.9 - side * 2.0)
+					right_probe.exclude = [enemy_body.get_rid()]
+					var left_blocked := not space.intersect_ray(left_probe).is_empty()
+					var right_blocked := not space.intersect_ray(right_probe).is_empty()
+					desired = -side if left_blocked and not right_blocked else side if right_blocked and not left_blocked else side
+				enemy_body.velocity.x = desired.x * (1.0 if distraction_active else 0.62)
+				enemy_body.velocity.z = desired.z * (1.0 if distraction_active else 0.62)
+				enemy_body.move_and_slide()
+				enemy.look_at(enemy.global_position + desired, Vector3.UP)
+			else:
+				enemy_body.velocity = Vector3.ZERO
+			if not player_hidden and not distraction_active and not creature_cooldown and distance < 1.55:
+				_creature_caught_player()
+			enemy.rotation.z = sin(Time.get_ticks_msec() * 0.0017) * 0.025
 	if not elder_spoken and player.global_position.distance_to(Vector3(1,0,-9)) < 5.0:
 		elder_spoken = true
 		message_label.text = _translate_line("The old man places a small key in your hand. It is warm.")
@@ -995,23 +1047,28 @@ func _on_fragment_found(body: Node3D) -> void:
 func _on_hide_zone_entered(body: Node3D) -> void:
 	if body == player:
 		inside_hide_zone = true
-		if hide_button:
-			hide_button.visible = true
+		if crouch_button:
+			crouch_button.visible = true
 		message_label.text = _translate_line("The grass is high enough to hide you. Be still.")
 
 func _on_hide_zone_exited(body: Node3D) -> void:
 	if body == player:
 		inside_hide_zone = false
 		player_hidden = false
-		if hide_button:
-			hide_button.visible = false
+		if crouch_button:
+			crouch_button.visible = false
 		message_label.text = _translate_line("You step out of the grass. It begins to follow again.")
 
-func _toggle_hide() -> void:
-	if not inside_hide_zone:
+func _toggle_crouch() -> void:
+	if not started or player == null:
 		return
-	player_hidden = not player_hidden
-	message_label.text = _translate_line("You hold your breath. The footsteps pass nearby.") if player_hidden else _translate_line("You move again. The thing turns toward you.")
+	player.set_crouched(not player.crouched)
+	player_hidden = player.crouched and inside_hide_zone
+	if player.crouched:
+		message_label.text = _translate_line("You lower yourself into the grass. The world grows quiet.")
+	else:
+		message_label.text = _translate_line("The grass parts around you.")
+
 
 func _distract_enemy() -> void:
 	if not started or not enemy or player_hidden:
@@ -1134,13 +1191,23 @@ func _creature_caught_player() -> void:
 	if creature_cooldown:
 		return
 	creature_cooldown = true
-	message_label.text = _translate_line("A cold hand touches your shoulder. The place folds shut.")
+	message_label.text = _translate_line("A cold hand brushes your shoulder. The path disappears.")
+	player.set_physics_process(false)
+	var catch_fade := create_tween()
+	catch_fade.tween_property(intro_fade, "color:a", 1.0, 0.65)
+	intro_fade.visible = true
+	await catch_fade.finished
 	player.global_position = last_safe_position
 	player.velocity = Vector3.ZERO
 	if enemy:
 		enemy.global_position = Vector3(8, 0, -28) if not chapter_two else Vector3(42, 0, -48)
 	distraction_active = false
-	await get_tree().create_timer(2.8).timeout
+	await get_tree().create_timer(0.9).timeout
+	var return_fade := create_tween()
+	return_fade.tween_property(intro_fade, "color:a", 0.0, 1.0)
+	await return_fade.finished
+	intro_fade.visible = false
+	player.set_physics_process(true)
 	message_label.text = _translate_line("You are still here. It has gone back into the fog.")
 	await get_tree().create_timer(2.5).timeout
 	message_label.text = ""
