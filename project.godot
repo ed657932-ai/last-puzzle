@@ -5,6 +5,7 @@ config/name="The Last Puzzle"
 run/main_scene="res://Main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 config/description="A surreal monochrome psychological horror adventure."
+run/max_fps=45
 
 [display]
 window/size/viewport_width=960
@@ -34,11 +35,5 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/default_filters/use_nearest_mipmap_filter=false
 environment/defaults/default_clear_color=Color(0.055, 0.055, 0.055, 1)
-
-[application]
-run/max_fps=45
-
-[rendering]
-textures/default_filters/use_nearest_mipmap_filter=false
 anti_aliasing/quality/msaa_3d=0
 anti_aliasing/quality/screen_space_aa=0
