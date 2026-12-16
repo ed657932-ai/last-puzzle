@@ -76,7 +76,8 @@ func _setup_environment() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.32, 0.32, 0.32)
 	env.fog_density = 0.052
-	env.fog_sky_affect = 0.28env.fog_aerial_perspective = 0.18
+	env.fog_sky_affect = 0.28
+	env.fog_aerial_perspective = 0.18
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	world_env.environment = env
 	add_child(world_env)
