@@ -15,6 +15,7 @@ var started := false
 var enemy: Node3D
 var enemy_limbs: Array[Node3D] = []
 var elder_figure: Node3D
+var elder_arms: Array[Node3D] = []
 var elder_spoken := false
 var inside_hide_zone := false
 var player_hidden := false
@@ -455,6 +456,16 @@ func _make_figure(color: Color, monster := false) -> Node3D:
 			limb.material_override = material
 			root.add_child(limb)
 			enemy_limbs.append(limb)
+		for side in [-1.0, 1.0]:
+			var leg := MeshInstance3D.new()
+			var leg_mesh := CapsuleMesh.new()
+			leg_mesh.radius = 0.14
+			leg_mesh.height = 1.0
+			leg.mesh = leg_mesh
+			leg.position = Vector3(side * 0.28, 0.42, 0.03)
+			leg.material_override = material
+			root.add_child(leg)
+			enemy_limbs.append(leg)
 		var back := MeshInstance3D.new()
 		var back_mesh := SphereMesh.new()
 		back_mesh.radius = 0.42
@@ -483,6 +494,7 @@ func _make_figure(color: Color, monster := false) -> Node3D:
 			arm.rotation.z = side * -0.22
 			arm.material_override = material
 			root.add_child(arm)
+			elder_arms.append(arm)
 			var leg := MeshInstance3D.new()
 			var leg_mesh := CapsuleMesh.new()
 			leg_mesh.radius = 0.13
@@ -1115,7 +1127,7 @@ func _update_enemy(delta: float) -> void:
 			_creature_caught_player()
 		var gait := sin(float(Time.get_ticks_msec()) * 0.006) * (0.32 if enemy_body.velocity.length() > 0.08 else 0.04)
 		for i in range(enemy_limbs.size()):
-			enemy_limbs[i].rotation.x = gait if i == 0 else -gait
+			enemy_limbs[i].rotation.x = gait if i % 2 == 0 else -gait
 		enemy.rotation.z = sin(Time.get_ticks_msec() * 0.0017) * 0.025
 
 func _process_ambient_life(delta: float) -> void:
@@ -1124,6 +1136,8 @@ func _process_ambient_life(delta: float) -> void:
 		var elder_phase := float(elder_figure.get_meta("idle_phase"))
 		elder_figure.rotation.y = sin(now * 0.22 + elder_phase) * 0.045
 		elder_figure.position.y = sin(now * 0.8 + elder_phase) * 0.012
+		for i in range(elder_arms.size()):
+			elder_arms[i].rotation.x = sin(now * 0.65 + elder_phase + float(i)) * 0.08
 	var player_moving := player != null and player.velocity.length() > 0.65
 	for i in range(skitterers.size()):
 		var creature := skitterers[i]
@@ -1202,6 +1216,8 @@ func _on_fragment_found(body: Node3D) -> void:
 		return
 	fragment_collected = true
 	_play_soft_tone(660.0, 1.35, 0.14)
+	_play_soft_tone(43.0, 2.8, 0.16)
+	_play_distant_whisper()
 	message_label.text = _translate_line("A piece of something. It feels familiar. The house is waiting.")
 	if enemy:
 		# The shape remains a distant presence; the sound and its slow approach announce danger.
