@@ -611,9 +611,130 @@ func _start_game() -> void:
 	await get_tree().create_timer(5.0).timeout
 	message_label.text = ""
 
+func _build_ambient_life() -> void:
+	# Tiny shy creatures: simple meshes, no navigation, collision, or shadows.
+	for i in range(8):
+		var home := Vector3(randf_range(-18, 18), 0.0, randf_range(-28, 12))
+		if i >= 5:
+			home = Vector3(randf_range(12, 38), 0.0, randf_range(-48, -28))
+		var critter := Node3D.new()
+		critter.name = "GrassSkitter_" + str(i)
+		critter.position = home
+		critter.set_meta("home", home)
+		var shell := MeshInstance3D.new()
+		var shell_mesh := CapsuleMesh.new()
+		shell_mesh.radius = 0.13
+		shell_mesh.height = 0.32
+		shell.mesh = shell_mesh
+		shell.position.y = 0.16
+		shell.scale = Vector3(1.0, 0.8, 1.35)
+		shell.material_override = _mat(Color(0.20, 0.20, 0.20))
+		shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		critter.add_child(shell)
+		var head := MeshInstance3D.new()
+		var head_mesh := SphereMesh.new()
+		head_mesh.radius = 0.105
+		head.mesh = head_mesh
+		head.position = Vector3(0, 0.21, -0.17)
+		head.material_override = _mat(Color(0.32, 0.32, 0.32))
+		head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		critter.add_child(head)
+		add_child(critter)
+		skitterers.append(critter)
+
+	# Emissive fireflies use no real lights, preserving mobile performance.
+	for i in range(12):
+		var home := Vector3(randf_range(-22, 22), randf_range(0.7, 2.0), randf_range(-35, 10))
+		if i >= 8:
+			home = Vector3(randf_range(12, 38), randf_range(0.7, 2.0), randf_range(-48, -26))
+		var fly := Node3D.new()
+		fly.position = home
+		fly.set_meta("home", home)
+		fly.set_meta("phase", randf_range(0.0, TAU))
+		var glow := MeshInstance3D.new()
+		var orb := SphereMesh.new()
+		orb.radius = 0.045
+		orb.height = 0.09
+		glow.mesh = orb
+		var glow_mat := StandardMaterial3D.new()
+		glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow_mat.albedo_color = Color(0.82, 0.88, 0.68)
+		glow_mat.emission_enabled = true
+		glow_mat.emission = Color(0.68, 0.82, 0.48)
+		glow_mat.emission_energy_multiplier = 1.2
+		glow.material_override = glow_mat
+		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fly.add_child(glow)
+		add_child(fly)
+		fireflies.append(fly)
+
+	# Pale moth-like butterflies drift around the porch and the memory garden.
+	for i in range(5):
+		var home := Vector3(randf_range(-5, 6), randf_range(1.0, 2.2), randf_range(-18, -8))
+		if i >= 3:
+			home = Vector3(randf_range(16, 34), randf_range(1.0, 2.0), randf_range(-43, -30))
+		var butterfly := Node3D.new()
+		butterfly.position = home
+		butterfly.set_meta("home", home)
+		butterfly.set_meta("phase", randf_range(0.0, TAU))
+		var body := MeshInstance3D.new()
+		var body_mesh := SphereMesh.new()
+		body_mesh.radius = 0.035
+		body.mesh = body_mesh
+		body.material_override = _mat(Color(0.22, 0.22, 0.22))
+		butterfly.add_child(body)
+		for side in [-1.0, 1.0]:
+			var wing := MeshInstance3D.new()
+			var wing_mesh := SphereMesh.new()
+			wing_mesh.radius = 0.11
+			wing_mesh.height = 0.025
+			wing.mesh = wing_mesh
+			wing.position = Vector3(side * 0.09, 0.015, 0)
+			wing.scale = Vector3(1.0, 1.0, 1.35)
+			wing.material_override = _mat(Color(0.72, 0.72, 0.72), 0.9)
+			butterfly.add_child(wing)
+		add_child(butterfly)
+		butterflies.append(butterfly)
+
+func _process_ambient_life(delta: float) -> void:
+	var now := float(Time.get_ticks_msec()) * 0.001
+	var player_moving := player != null and player.velocity.length() > 0.65
+	for i in range(skitterers.size()):
+		var creature := skitterers[i]
+		var home: Vector3 = creature.get_meta("home")
+		var flee_from := player.global_position if player != null else home
+		var near_player := player != null and creature.global_position.distance_to(player.global_position) < 5.5
+		var near_stone := distraction_active and creature.global_position.distance_to(distraction_target) < 7.0
+		if (near_player and player_moving) or near_stone:
+			if near_stone:
+				flee_from = distraction_target
+			var away := creature.global_position - flee_from
+			away.y = 0.0
+			if away.length() < 0.1:
+				away = Vector3.RIGHT
+			var destination := creature.global_position + away.normalized() * 5.0
+			creature.global_position = creature.global_position.move_toward(destination, delta * 3.2)
+			creature.rotation.y = atan2(away.x, away.z)
+		else:
+			creature.global_position = creature.global_position.move_toward(home, delta * 0.65)
+		creature.position.y = absf(sin(now * 12.0 + float(i))) * 0.035
+	for i in range(fireflies.size()):
+		var fly := fireflies[i]
+		var home: Vector3 = fly.get_meta("home")
+		var phase := float(fly.get_meta("phase"))
+		fly.position = home + Vector3(sin(now * 0.7 + phase) * 0.65, sin(now * 1.4 + phase) * 0.22, cos(now * 0.6 + phase) * 0.55)
+	for i in range(butterflies.size()):
+		var butterfly := butterflies[i]
+		var home: Vector3 = butterfly.get_meta("home")
+		var phase := float(butterfly.get_meta("phase"))
+		butterfly.position = home + Vector3(sin(now * 0.55 + phase) * 1.1, sin(now * 1.1 + phase) * 0.35, cos(now * 0.48 + phase) * 0.8)
+		butterfly.rotation.y = sin(now * 0.55 + phase) * 0.7
+
+
 func _process(delta: float) -> void:
 	if not started or player == null:
 		return
+	_process_ambient_life(delta)
 	if distraction_active:
 		distraction_time -= delta
 		if distraction_time <= 0.0:
