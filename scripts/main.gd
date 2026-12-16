@@ -737,6 +737,8 @@ func _start_game() -> void:
 		return
 	started = true
 	intro_active = true
+	if player and player.camera_pivot:
+		player.camera_pivot.rotation.y = 0.0
 	mobile_joystick.visible = OS.has_feature("mobile")
 	menu_panel.visible = false
 	settings_panel.visible = false
