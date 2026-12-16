@@ -348,28 +348,72 @@ func _make_figure(color: Color, monster := false) -> Node3D:
 	var material := _mat(color)
 	var torso := MeshInstance3D.new()
 	var body_mesh := CapsuleMesh.new()
-	body_mesh.radius = 0.42 if monster else 0.32
-	body_mesh.height = 1.65 if monster else 1.35
+	body_mesh.radius = 0.43 if monster else 0.31
+	body_mesh.height = 1.72 if monster else 1.18
 	torso.mesh = body_mesh
-	torso.position.y = 1.0
+	torso.position.y = 1.0 if monster else 0.88
 	torso.material_override = material
+	if not monster:
+		torso.scale = Vector3(1.0, 1.0, 0.82)
 	root.add_child(torso)
 	var head := MeshInstance3D.new()
 	var sphere := SphereMesh.new()
-	sphere.radius = 0.28 if monster else 0.22
+	sphere.radius = 0.31 if monster else 0.205
 	head.mesh = sphere
-	head.position.y = 1.95
+	head.position.y = 1.98 if monster else 1.72
 	head.material_override = material
+	if not monster:
+		head.scale = Vector3(0.9, 1.15, 0.95)
 	root.add_child(head)
 	if monster:
+		# Long uneven limbs and a hunched back break the toy-like capsule silhouette.
 		for side in [-1.0, 1.0]:
 			var limb := MeshInstance3D.new()
-			var limb_mesh := BoxMesh.new()
-			limb_mesh.size = Vector3(0.16, 1.3, 0.18)
+			var limb_mesh := CapsuleMesh.new()
+			limb_mesh.radius = 0.105
+			limb_mesh.height = 1.45
 			limb.mesh = limb_mesh
-			limb.position = Vector3(side * 0.65, 0.55, 0)
+			limb.position = Vector3(side * 0.62, 0.68, -0.08)
+			limb.rotation.z = side * -0.18
 			limb.material_override = material
 			root.add_child(limb)
+		var back := MeshInstance3D.new()
+		var back_mesh := SphereMesh.new()
+		back_mesh.radius = 0.42
+		back.mesh = back_mesh
+		back.position = Vector3(0, 1.42, 0.28)
+		back.scale = Vector3(0.9, 1.2, 0.8)
+		back.material_override = material
+		root.add_child(back)
+	else:
+		# The old man is seated: folded legs, narrow shoulders and a heavy hooded coat.
+		var hood := MeshInstance3D.new()
+		var hood_mesh := SphereMesh.new()
+		hood_mesh.radius = 0.235
+		hood.mesh = hood_mesh
+		hood.position = Vector3(0, 1.73, 0.035)
+		hood.scale = Vector3(1.0, 1.12, 0.92)
+		hood.material_override = _mat(Color(0.12, 0.12, 0.12))
+		root.add_child(hood)
+		for side in [-1.0, 1.0]:
+			var arm := MeshInstance3D.new()
+			var arm_mesh := CapsuleMesh.new()
+			arm_mesh.radius = 0.095
+			arm_mesh.height = 0.78
+			arm.mesh = arm_mesh
+			arm.position = Vector3(side * 0.34, 1.08, 0.03)
+			arm.rotation.z = side * -0.22
+			arm.material_override = material
+			root.add_child(arm)
+			var leg := MeshInstance3D.new()
+			var leg_mesh := CapsuleMesh.new()
+			leg_mesh.radius = 0.13
+			leg_mesh.height = 0.72
+			leg.mesh = leg_mesh
+			leg.position = Vector3(side * 0.17, 0.35, 0.22)
+			leg.rotation.x = 1.05
+			leg.material_override = material
+			root.add_child(leg)
 	return root
 
 func _ensure_audio_buses() -> void:
@@ -664,17 +708,32 @@ func _on_language_changed(value: int) -> void:
 	# Language changes must never restart the world or reset the player's position.
 	if settings_menu_button:
 		settings_menu_button.text = _ui("settings")
-	if pause_button and not started:
-		pause_button.text = "Ⅱ"
-	if hide_button:
-		hide_button.text = _ui("crouch")
+	if crouch_button:
+		crouch_button.text = _ui("crouch")
 	if distract_button:
 		distract_button.text = _ui("throw")
 	if hint_label:
 		hint_label.text = _ui("move_hint")
-	for node in settings_panel.find_children("*", "Label", true, false):
-		if node.has_meta("language_key"):
-			node.text = _ui(str(node.get_meta("language_key")))
+	var settings_box := settings_panel.get_child(0).get_child(0) as VBoxContainer
+	if settings_box and settings_box.get_child_count() >= 14:
+		var section_keys := ["settings", "graphics", "language", "sound", "controls"]
+		var section_indices := [0, 1, 3, 5, 9]
+		for i in range(section_indices.size()):
+			var label := settings_box.get_child(section_indices[i]) as Label
+			if label:
+				label.text = _ui(section_keys[i])
+		var slider_keys := ["master", "ambience", "voices", "sensitivity", "speed"]
+		var slider_indices := [6, 7, 8, 10, 11]
+		for i in range(slider_indices.size()):
+			var row := settings_box.get_child(slider_indices[i]) as VBoxContainer
+			if row and row.get_child_count() > 0:
+				(row.get_child(0) as Label).text = _ui(slider_keys[i])
+		var invert := settings_box.get_child(12) as CheckButton
+		if invert:
+			invert.text = _ui("invert")
+		var back := settings_box.get_child(13) as Button
+		if back:
+			back.text = _ui("back")
 
 func _on_master_changed(value: float) -> void:
 	settings.master = value
