@@ -1177,7 +1177,6 @@ func _process(delta: float) -> void:
 		distraction_time -= delta
 		if distraction_time <= 0.0:
 			distraction_active = false
-	_update_enemy(delta)
 	# Move the soft checkpoint forward while the creature is far away.
 	safe_position_timer += delta
 	if safe_position_timer >= 2.0:
