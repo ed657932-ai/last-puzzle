@@ -36,6 +36,9 @@ var speed_slider: HSlider
 var invert_check: CheckButton
 var ambience_player: AudioStreamPlayer
 var environment_ref: Environment
+var skitterers: Array[Node3D] = []
+var fireflies: Array[Node3D] = []
+var butterflies: Array[Node3D] = []
 
 func _ready() -> void:
 	_load_settings()
@@ -258,6 +261,7 @@ func _build_world() -> void:
 	player.set_script(PlayerScript)
 	player.position = Vector3(0, 0.1, 5)
 	add_child(player)
+	_build_ambient_life()
 
 func _make_figure(color: Color, monster := false) -> Node3D:
 	var root := Node3D.new()
@@ -310,9 +314,12 @@ func _ui(key: String) -> String:
 	var words := {
 		"en": {"begin":"BEGIN","subtitle":"You have been here before.","settings":"SETTINGS","back":"BACK","graphics":"GRAPHICS","language":"LANGUAGE","sound":"SOUND","controls":"CONTROLS","low":"LOW","medium":"MEDIUM","high":"HIGH","master":"MASTER VOLUME","ambience":"AMBIENCE","voices":"VOICES","sensitivity":"LOOK SENSITIVITY","speed":"MOVEMENT SPEED","invert":"INVERT VERTICAL LOOK","move_hint":"LEFT SIDE: MOVE     RIGHT SIDE: LOOK","hide":"HIDE","throw":"THROW STONE","resume":"RESUME"},
 		"uk": {"begin":"ПОЧАТИ","subtitle":"Ти вже бував тут раніше.","settings":"НАЛАШТУВАННЯ","back":"НАЗАД","graphics":"ГРАФІКА","language":"МОВА","sound":"ЗВУК","controls":"КЕРУВАННЯ","low":"НИЗЬКА","medium":"СЕРЕДНЯ","high":"ВИСОКА","master":"ЗАГАЛЬНА ГУЧНІСТЬ","ambience":"АТМОСФЕРА","voices":"ГОЛОСИ","sensitivity":"ЧУТЛИВІСТЬ ОГЛЯДУ","speed":"ШВИДКІСТЬ РУХУ","invert":"ІНВЕРТУВАТИ ВЕРТИКАЛЬНИЙ ОГЛЯД","move_hint":"ЛІВА ЧАСТИНА: РУХ     ПРАВА: ОГЛЯД","hide":"СХОВАТИСЯ","throw":"КИНУТИ КАМІНЬ","resume":"ПРОДОВЖИТИ"},
-		"pl": {"begin":"ROZPOCZNIJ","subtitle":"Już tu kiedyś byłeś.","settings":"USTAWIENIA","back":"WRÓĆ","graphics":"GRAFIKA","language":"JĘZYK","sound":"DŹWIĘK","controls":"STEROWANIE","low":"NISKA","medium":"ŚREDNIA","high":"WYSOKA","master":"GŁOŚNOŚĆ GŁÓWNA","ambience":"ATMOSFERA","voices":"GŁOSY","sensitivity":"CZUŁOŚĆ ROZGLĄDANIA","speed":"PRĘDKOŚĆ RUCHU","invert":"ODWRÓĆ OŚ PIONOWĄ","move_hint":"LEWA STRONA: RUCH     PRAWA: ROZGLĄDANIE","hide":"UKRYJ SIĘ","throw":"RZUĆ KAMIENIEM","resume":"WRÓĆ DO GRY"}
+		"pl": {"begin":"ROZPOCZNIJ","subtitle":"Już tu kiedyś byłeś.","settings":"USTAWIENIA","back":"WRÓĆ","graphics":"GRAFIKA","language":"JĘZYK","sound":"DŹWIĘK","controls":"STEROWANIE","low":"NISKA","medium":"ŚREDNIA","high":"WYSOKA","master":"GŁOŚNOŚĆ GŁÓWNA","ambience":"ATMOSFERA","voices":"GŁOSY","sensitivity":"CZUŁOŚĆ ROZGLĄDANIA","speed":"PRĘDKOŚĆ RUCHU","invert":"ODWRÓĆ OŚ PIONOWĄ","move_hint":"LEWA STRONA: RUCH     PRAWA: ROZGLĄDANIE","hide":"UKRYJ SIĘ","throw":"RZUĆ KAMIENIEM","resume":"WRÓĆ DO GRY"},
+		"ru": {"begin":"НАЧАТЬ","subtitle":"Ты уже бывал здесь раньше.","settings":"НАСТРОЙКИ","back":"НАЗАД","graphics":"ГРАФИКА","language":"ЯЗЫК","sound":"ЗВУК","controls":"УПРАВЛЕНИЕ","low":"НИЗКАЯ","medium":"СРЕДНЯЯ","high":"ВЫСОКАЯ","master":"ОБЩАЯ ГРОМКОСТЬ","ambience":"АТМОСФЕРА","voices":"ГОЛОСА","sensitivity":"ЧУВСТВИТЕЛЬНОСТЬ ОБЗОРА","speed":"СКОРОСТЬ ДВИЖЕНИЯ","invert":"ИНВЕРТИРОВАТЬ ВЕРТИКАЛЬНЫЙ ОБЗОР","move_hint":"СЛЕВА: ДВИЖЕНИЕ     СПРАВА: ОБЗОР","hide":"СПРЯТАТЬСЯ","throw":"БРОСИТЬ КАМЕНЬ","resume":"ПРОДОЛЖИТЬ"},
+		"zh": {"begin":"开始","subtitle":"你以前来过这里。","settings":"设置","back":"返回","graphics":"画面","language":"语言","sound":"声音","controls":"控制","low":"低","medium":"中","high":"高","master":"主音量","ambience":"环境音","voices":"人声","sensitivity":"视角灵敏度","speed":"移动速度","invert":"反转垂直视角","move_hint":"左侧：移动     右侧：视角","hide":"躲藏","throw":"扔石头","resume":"继续"},
+		"ja": {"begin":"はじめる","subtitle":"ここに来たことがある。","settings":"設定","back":"戻る","graphics":"グラフィック","language":"言語","sound":"サウンド","controls":"操作","low":"低","medium":"中","high":"高","master":"全体音量","ambience":"環境音","voices":"声","sensitivity":"視点感度","speed":"移動速度","invert":"上下視点を反転","move_hint":"左側：移動     右側：視点操作","hide":"隠れる","throw":"石を投げる","resume":"再開"}
 	}
-	var lang := ["uk", "pl", "en"][clampi(int(settings.language), 0, 2)]
+	var lang := ["uk", "pl", "en", "ru", "zh", "ja"][clampi(int(settings.language), 0, 5)]
 	return words[lang].get(key, key)
 
 func _build_ui() -> void:
@@ -375,6 +382,9 @@ func _build_ui() -> void:
 	language_option.add_item("Українська")
 	language_option.add_item("Polski")
 	language_option.add_item("English")
+	language_option.add_item("Русский")
+	language_option.add_item("简体中文")
+	language_option.add_item("日本語")
 	language_option.selected = int(settings.language)
 	language_option.item_selected.connect(_on_language_changed)
 	settings_box.add_child(language_option)
