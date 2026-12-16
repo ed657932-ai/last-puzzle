@@ -1,12 +1,12 @@
 # The Last Puzzle
 
-A first-person monochrome adventure about memory, strange places, and the things that follow you. Built with Godot 4.3.
+A third-person monochrome adventure about memory, strange places, and the things that follow you. Built with Godot 4.3.
 
 ## Design direction
 This is an exploration and survival adventure, not a combat game. Creatures cannot be killed. The player must understand their behavior, hide, misdirect them, and find a way through.
 
 ## Current prototype
-- First-person movement: WASD + mouse on desktop; left-thumb movement and right-side swipe look on touchscreens.
+- Third-person movement: WASD + mouse on desktop; left-thumb movement and right-side swipe look on touchscreens. The protagonist is a small, charcoal-black 3D shadow child with pale scratch-like marks.
 - Foggy grayscale field, pale grass, sparse lamps, a small house and a warm-lit porch.
 - A mysterious old man, a fragment that awakens the creature, and a door that appears to have no lock.
 - A hiding patch of tall grass and a stone-throw distraction action.
@@ -18,7 +18,7 @@ The player wakes in a place that feels remembered rather than discovered. A frag
 ## Run locally
 Open this folder in Godot 4.3 and press Play. Renderer: Compatibility.
 
-This is an early prototype, not a finished game or Play Store release. Android export still requires configured Godot export templates and signing credentials.
+This is an early prototype, not a finished game or Play Store release. A debug Android APK is now configured for automated export through GitHub Actions; it still needs a successful export run and physical-device testing. Debug APKs are for testing, not Play Store publishing.
 
 
 ## Mobile performance and atmosphere
@@ -34,7 +34,7 @@ The target is a conservative baseline for mid-range Android devices such as POCO
 - Graphics presets: Low / Medium / High, with frame-rate caps and adjustable 3D render scale and fog density.
 - Controls: camera sensitivity, movement speed, and vertical-look inversion.
 - Audio: master and ambience levels, plus a dedicated Voices bus for the planned whisper/voice layers.
-- Language: Ukrainian, Polish, and English for the menu, controls, and translated story prompts.
+- Language: Ukrainian, Polish, English, Russian, Simplified Chinese, and Japanese for the menu and translated story prompts.
 - Settings are stored locally in `user://settings.cfg` and persist between launches.
 
 The Voices volume control is prepared, but the full whisper, child-voice, laughter, and distant-scream soundscape has not been added yet. The current build only contains the generated low ambient drone.
@@ -46,3 +46,7 @@ The Voices volume control is prepared, but the full whisper, child-voice, laught
 - Twelve softly glowing fireflies drift through the grass.
 - Five pale moth-like butterflies wander near the porch and memory garden.
 - Ambient wildlife uses lightweight meshes, no navigation agents, no collision bodies, and no real-time lights for a conservative mobile rendering cost.
+
+## Android test build
+
+The `Android test APK` GitHub Actions workflow exports a debug APK for 64-bit ARM Android phones and uploads it as an Actions artifact named `The-Last-Puzzle-Android-test`. Open the repository's Actions tab, select the latest successful Android test build, and download the artifact. The APK must still be installed and tested on a physical phone; the first successful export is not a guarantee of stable performance or a finished game.
