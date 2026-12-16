@@ -308,9 +308,9 @@ func _save_settings() -> void:
 
 func _ui(key: String) -> String:
 	var words := {
-		"en": {"begin":"BEGIN","settings":"SETTINGS","back":"BACK","graphics":"GRAPHICS","language":"LANGUAGE","sound":"SOUND","controls":"CONTROLS","low":"LOW","medium":"MEDIUM","high":"HIGH","master":"MASTER VOLUME","ambience":"AMBIENCE","voices":"VOICES","sensitivity":"LOOK SENSITIVITY","speed":"MOVEMENT SPEED","invert":"INVERT VERTICAL LOOK","move_hint":"LEFT SIDE: MOVE     RIGHT SIDE: LOOK","hide":"HIDE","throw":"THROW STONE","resume":"RESUME"},
-		"uk": {"begin":"ПОЧАТИ","settings":"НАЛАШТУВАННЯ","back":"НАЗАД","graphics":"ГРАФІКА","language":"МОВА","sound":"ЗВУК","controls":"КЕРУВАННЯ","low":"НИЗЬКА","medium":"СЕРЕДНЯ","high":"ВИСОКА","master":"ЗАГАЛЬНА ГУЧНІСТЬ","ambience":"АТМОСФЕРА","voices":"ГОЛОСИ","sensitivity":"ЧУТЛИВІСТЬ ОГЛЯДУ","speed":"ШВИДКІСТЬ РУХУ","invert":"ІНВЕРТУВАТИ ВЕРТИКАЛЬНИЙ ОГЛЯД","move_hint":"ЛІВА ЧАСТИНА: РУХ     ПРАВА: ОГЛЯД","hide":"СХОВАТИСЯ","throw":"КИНУТИ КАМІНЬ","resume":"ПРОДОВЖИТИ"},
-		"pl": {"begin":"ROZPOCZNIJ","settings":"USTAWIENIA","back":"WRÓĆ","graphics":"GRAFIKA","language":"JĘZYK","sound":"DŹWIĘK","controls":"STEROWANIE","low":"NISKA","medium":"ŚREDNIA","high":"WYSOKA","master":"GŁOŚNOŚĆ GŁÓWNA","ambience":"ATMOSFERA","voices":"GŁOSY","sensitivity":"CZUŁOŚĆ ROZGLĄDANIA","speed":"PRĘDKOŚĆ RUCHU","invert":"ODWRÓĆ OŚ PIONOWĄ","move_hint":"LEWA STRONA: RUCH     PRAWA: ROZGLĄDANIE","hide":"UKRYJ SIĘ","throw":"RZUĆ KAMIENIEM","resume":"WRÓĆ DO GRY"}
+		"en": {"begin":"BEGIN","subtitle":"You have been here before.","settings":"SETTINGS","back":"BACK","graphics":"GRAPHICS","language":"LANGUAGE","sound":"SOUND","controls":"CONTROLS","low":"LOW","medium":"MEDIUM","high":"HIGH","master":"MASTER VOLUME","ambience":"AMBIENCE","voices":"VOICES","sensitivity":"LOOK SENSITIVITY","speed":"MOVEMENT SPEED","invert":"INVERT VERTICAL LOOK","move_hint":"LEFT SIDE: MOVE     RIGHT SIDE: LOOK","hide":"HIDE","throw":"THROW STONE","resume":"RESUME"},
+		"uk": {"begin":"ПОЧАТИ","subtitle":"Ти вже бував тут раніше.","settings":"НАЛАШТУВАННЯ","back":"НАЗАД","graphics":"ГРАФІКА","language":"МОВА","sound":"ЗВУК","controls":"КЕРУВАННЯ","low":"НИЗЬКА","medium":"СЕРЕДНЯ","high":"ВИСОКА","master":"ЗАГАЛЬНА ГУЧНІСТЬ","ambience":"АТМОСФЕРА","voices":"ГОЛОСИ","sensitivity":"ЧУТЛИВІСТЬ ОГЛЯДУ","speed":"ШВИДКІСТЬ РУХУ","invert":"ІНВЕРТУВАТИ ВЕРТИКАЛЬНИЙ ОГЛЯД","move_hint":"ЛІВА ЧАСТИНА: РУХ     ПРАВА: ОГЛЯД","hide":"СХОВАТИСЯ","throw":"КИНУТИ КАМІНЬ","resume":"ПРОДОВЖИТИ"},
+		"pl": {"begin":"ROZPOCZNIJ","subtitle":"Już tu kiedyś byłeś.","settings":"USTAWIENIA","back":"WRÓĆ","graphics":"GRAFIKA","language":"JĘZYK","sound":"DŹWIĘK","controls":"STEROWANIE","low":"NISKA","medium":"ŚREDNIA","high":"WYSOKA","master":"GŁOŚNOŚĆ GŁÓWNA","ambience":"ATMOSFERA","voices":"GŁOSY","sensitivity":"CZUŁOŚĆ ROZGLĄDANIA","speed":"PRĘDKOŚĆ RUCHU","invert":"ODWRÓĆ OŚ PIONOWĄ","move_hint":"LEWA STRONA: RUCH     PRAWA: ROZGLĄDANIE","hide":"UKRYJ SIĘ","throw":"RZUĆ KAMIENIEM","resume":"WRÓĆ DO GRY"}
 	}
 	var lang := ["uk", "pl", "en"][clampi(int(settings.language), 0, 2)]
 	return words[lang].get(key, key)
@@ -335,7 +335,7 @@ func _build_ui() -> void:
 	title.add_theme_font_size_override("font_size", 34)
 	menu_box.add_child(title)
 	var subtitle := Label.new()
-	subtitle.text = "You have been here before."
+	subtitle.text = _ui("subtitle")
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	menu_box.add_child(subtitle)
 	var start := Button.new()
@@ -574,7 +574,18 @@ func _translate_line(source: String) -> String:
 		"The key turns, though there is no lock. The world remembers you.": ["Ключ повертається, хоча замка немає. Світ тебе пам'ятає.", "Klucz obraca się, choć nie ma zamka. Świat cię pamięta."],
 		"CHAPTER II — THE GARDEN OF ECHOES\nThree memories are missing. Find what the stones remember.": ["РОЗДІЛ II — САД ВІДЛУНЬ\nБракує трьох спогадів. Знайди те, що пам'ятають камені.", "ROZDZIAŁ II — OGRÓD ECH\nBrakuje trzech wspomnień. Znajdź to, co pamiętają kamienie."],
 		"A cold hand touches your shoulder. The place folds shut.": ["Холодна рука торкається твого плеча. Простір згортається.", "Zimna dłoń dotyka twojego ramienia. Przestrzeń się zamyka."],
-		"You are still here. It has gone back into the fog.": ["Ти все ще тут. Воно повернулося в туман.", "Nadal tu jesteś. To wróciło we mgłę."]
+		"You are still here. It has gone back into the fog.": ["Ти все ще тут. Воно повернулося в туман.", "Nadal tu jesteś. To wróciło we mgłę."],
+		"The old man places a small key in your hand. It is warm.": ["Старий кладе тобі в долоню маленький ключ. Він теплий.", "Starzec wkłada ci do dłoni mały klucz. Jest ciepły."],
+		"“You don't remember anything?”": ["«Ти нічого не пам'ятаєш?»", "„Nic nie pamiętasz?”"],
+		"“Then find the door that has no handle.”": ["«Тоді знайди двері без ручки».", "„Więc znajdź drzwi bez klamki.”"],
+		"The door is only a dark outline. Something is still missing.": ["Двері — лише темний контур. Чогось іще бракує.", "Drzwi są tylko ciemnym zarysem. Czegoś jeszcze brakuje."],
+		"An echo: a porch light in a room that no longer exists.": ["Відлуння: світло на ґанку кімнати, якої більше немає.", "Echo: światło na werandzie pokoju, który już nie istnieje."],
+		"An echo: someone laughing behind a closed door.": ["Відлуння: хтось сміється за зачиненими дверима.", "Echo: ktoś śmieje się za zamkniętymi drzwiami."],
+		"An echo: your own voice, asking to be let out.": ["Відлуння: твій власний голос просить випустити його.", "Echo: twój własny głos prosi, by go wypuścić."],
+		"The three echoes fit together. The garden has been waiting for this sound.": ["Три відлуння склалися докупи. Сад чекав на цей звук.", "Trzy echa połączyły się. Ogród czekał na ten dźwięk."],
+		"The far doorway is open. Do not look back.": ["Далекі двері відчинені. Не озирайся.", "Odległe drzwi są otwarte. Nie oglądaj się."],
+		"The doorway has no voice yet. Three echoes are missing.": ["У дверей ще немає голосу. Бракує трьох відлунь.", "Przejście wciąż milczy. Brakuje trzech ech."],
+		"Beyond the doorway, the grass is growing upside down. Your journey continues.": ["За дверима трава росте догори корінням. Твоя подорож триває.", "Za drzwiami trawa rośnie do góry korzeniami. Twoja podróż trwa."]
 	}
 	if translations.has(source):
 		return translations[source][0 if lang == 0 else 1]
@@ -616,11 +627,11 @@ func _process(delta: float) -> void:
 		enemy.rotation.z = sin(Time.get_ticks_msec() * 0.0017) * 0.025
 	if not elder_spoken and player.global_position.distance_to(Vector3(1,0,-9)) < 5.0:
 		elder_spoken = true
-		message_label.text = "The old man places a small key in your hand. It is warm."
+		message_label.text = _translate_line("The old man places a small key in your hand. It is warm.")
 		await get_tree().create_timer(4.0).timeout
-		message_label.text = "“You don't remember anything?”"
+		message_label.text = _translate_line("“You don't remember anything?”")
 		await get_tree().create_timer(4.0).timeout
-		message_label.text = "“Then find the door that has no handle.”"
+		message_label.text = _translate_line("“Then find the door that has no handle.”")
 		await get_tree().create_timer(4.0).timeout
 		message_label.text = ""
 
@@ -657,7 +668,7 @@ func _toggle_hide() -> void:
 	if not inside_hide_zone:
 		return
 	player_hidden = not player_hidden
-	message_label.text = _translate_line("You hold your breath. The footsteps pass nearby.") if player_hidden else "You move again. The thing turns toward you."
+	message_label.text = _translate_line("You hold your breath. The footsteps pass nearby.") if player_hidden else _translate_line("You move again. The thing turns toward you.")
 
 func _distract_enemy() -> void:
 	if not started or not enemy or player_hidden:
@@ -684,7 +695,7 @@ func _on_memory_door_entered(body: Node3D) -> void:
 	if body != player or memory_door_used:
 		return
 	if not fragment_collected or not elder_spoken:
-		message_label.text = "The door is only a dark outline. Something is still missing."
+		message_label.text = _translate_line("The door is only a dark outline. Something is still missing.")
 		return
 	memory_door_used = true
 	player_hidden = false
@@ -758,20 +769,20 @@ func _on_echo_found(body: Node3D, index: int) -> void:
 		"An echo: someone laughing behind a closed door.",
 		"An echo: your own voice, asking to be let out."
 	]
-	message_label.text = lines[index]
+	message_label.text = _translate_line(lines[index])
 	if echoes_found == 3:
 		await get_tree().create_timer(3.0).timeout
-		message_label.text = "The three echoes fit together. The garden has been waiting for this sound."
+		message_label.text = _translate_line("The three echoes fit together. The garden has been waiting for this sound.")
 		await get_tree().create_timer(3.0).timeout
-		message_label.text = "The far doorway is open. Do not look back."
+		message_label.text = _translate_line("The far doorway is open. Do not look back.")
 
 func _on_garden_exit_entered(body: Node3D) -> void:
 	if body != player:
 		return
 	if echoes_found < 3:
-		message_label.text = "The doorway has no voice yet. Three echoes are missing."
+		message_label.text = _translate_line("The doorway has no voice yet. Three echoes are missing.")
 		return
-	message_label.text = "Beyond the doorway, the grass is growing upside down. Your journey continues."
+	message_label.text = _translate_line("Beyond the doorway, the grass is growing upside down. Your journey continues.")
 
 
 func _creature_caught_player() -> void:
