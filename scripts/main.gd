@@ -41,6 +41,12 @@ var environment_ref: Environment
 var skitterers: Array[Node3D] = []
 var fireflies: Array[Node3D] = []
 var butterflies: Array[Node3D] = []
+var grass_material: Material
+var grass_chunks: Dictionary = {}
+var grass_chunk_queue: Array[Vector2i] = []
+var grass_chunk_size := 16.0
+var grass_chunk_radius := 1
+var last_grass_center := Vector2i(99999, 99999)
 
 func _ready() -> void:
 	_load_settings()
@@ -173,7 +179,8 @@ func _build_world() -> void:
 	var grass_mat := _mat(Color(0.72, 0.72, 0.72), 1.0, _noise_texture(0.12))
 	_box(self, Vector3(180, 1, 180), Vector3(0, -0.55, 0), ground, true)
 	# A pale, uneven-looking field of knee-high grass, batched for mobile GPUs.
-	_add_grass(self, 4200, Vector3.ZERO, Vector2(42, 42), 0.48, 1.05, 0.075, grass_mat)
+	grass_material = grass_mat
+	# Nearby grass is streamed in small patches around the player.
 	# A small house and a warm, isolated porch light.
 	var house := Node3D.new()
 	house.position = Vector3(0, 0, -13)
@@ -674,6 +681,39 @@ func _start_game() -> void:
 	hint_label.visible = true
 	distract_button.visible = true
 
+func _update_grass_streaming() -> void:
+	if player == null or grass_material == null:
+		return
+	var center := Vector2i(
+		floori(player.global_position.x / grass_chunk_size),
+		floori(player.global_position.z / grass_chunk_size)
+	)
+	if center != last_grass_center:
+		last_grass_center = center
+		for x in range(-grass_chunk_radius, grass_chunk_radius + 1):
+			for z in range(-grass_chunk_radius, grass_chunk_radius + 1):
+				var key := center + Vector2i(x, z)
+				if not grass_chunks.has(key) and not grass_chunk_queue.has(key):
+					grass_chunk_queue.append(key)
+		# Release patches well behind the player to cap memory and draw calls.
+		for key in grass_chunks.keys():
+			var chunk_key: Vector2i = key
+			if abs(chunk_key.x - center.x) > grass_chunk_radius + 1 or abs(chunk_key.y - center.y) > grass_chunk_radius + 1:
+				var old_chunk: Node3D = grass_chunks[key]
+				grass_chunks.erase(key)
+				old_chunk.queue_free()
+	# Build at most one patch per frame to avoid a visible loading spike.
+	if not grass_chunk_queue.is_empty():
+		var key: Vector2i = grass_chunk_queue.pop_front()
+		if not grass_chunks.has(key):
+			var chunk := Node3D.new()
+			chunk.name = "GrassChunk_%d_%d" % [key.x, key.y]
+			var center_pos := Vector3((float(key.x) + 0.5) * grass_chunk_size, 0.0, (float(key.y) + 0.5) * grass_chunk_size)
+			chunk.position = Vector3.ZERO
+			add_child(chunk)
+			_add_grass(chunk, 180, center_pos, Vector2(grass_chunk_size * 0.5, grass_chunk_size * 0.5), 0.48, 1.05, 0.075, grass_material)
+			grass_chunks[key] = chunk
+
 func _build_ambient_life() -> void:
 	# Tiny shy creatures: simple meshes, no navigation, collision, or shadows.
 	for i in range(8):
@@ -797,6 +837,7 @@ func _process_ambient_life(delta: float) -> void:
 func _process(delta: float) -> void:
 	if not started or player == null:
 		return
+	_update_grass_streaming()
 	_process_ambient_life(delta)
 	if distraction_active:
 		distraction_time -= delta
