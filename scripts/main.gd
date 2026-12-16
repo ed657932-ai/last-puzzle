@@ -22,9 +22,25 @@ var chapter_two := false
 var echoes_found := 0
 var last_safe_position := Vector3(0, 0.1, 5)
 var creature_cooldown := false
+var settings_file := ConfigFile.new()
+var settings := {"language": 0, "graphics": 1, "master": 0.8, "ambience": 0.65, "voices": 0.8, "sensitivity": 0.004, "walk_speed": 3.2, "invert_y": false}
+var settings_panel: Control
+var settings_menu_button: Button
+var graphics_option: OptionButton
+var language_option: OptionButton
+var master_slider: HSlider
+var ambience_slider: HSlider
+var voices_slider: HSlider
+var sensitivity_slider: HSlider
+var speed_slider: HSlider
+var invert_check: CheckButton
+var ambience_player: AudioStreamPlayer
+var environment_ref: Environment
 
 func _ready() -> void:
+	_load_settings()
 	_setup_environment()
+	_ensure_audio_buses()
 	_build_ambience()
 	_build_world()
 	_build_ui()
@@ -33,6 +49,7 @@ func _ready() -> void:
 func _setup_environment() -> void:
 	var world_env := WorldEnvironment.new()
 	var env := Environment.new()
+	environment_ref = env
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
@@ -98,11 +115,12 @@ func _build_ambience() -> void:
 		var sample := (sin(TAU * 47.0 * t) * 0.55 + sin(TAU * 52.5 * t) * 0.25 + sin(TAU * 91.0 * t) * 0.08) * swell
 		bytes.encode_s16(i * 2, int(sample * 2600.0))
 	wave.data = bytes
-	var ambience := AudioStreamPlayer.new()
-	ambience.stream = wave
-	ambience.volume_db = -21.0
-	ambience.autoplay = true
-	add_child(ambience)
+	ambience_player = AudioStreamPlayer.new()
+	ambience_player.stream = wave
+	ambience_player.bus = "Ambience"
+	ambience_player.volume_db = -21.0
+	ambience_player.autoplay = true
+	add_child(ambience_player)
 
 func _add_grass(parent: Node3D, count: int, center: Vector3, spread: Vector2, height_min: float, height_max: float, width: float, material: Material) -> void:
 	# One MultiMesh batches hundreds of blades into a single draw call.
@@ -270,47 +288,125 @@ func _make_figure(color: Color, monster := false) -> Node3D:
 			root.add_child(limb)
 	return root
 
+func _ensure_audio_buses() -> void:
+	for bus_name in ["Ambience", "Voices"]:
+		if AudioServer.get_bus_index(bus_name) == -1:
+			var idx := AudioServer.bus_count
+			AudioServer.add_bus(idx)
+			AudioServer.set_bus_name(idx, bus_name)
+			AudioServer.set_bus_send(idx, "Master")
+
+func _load_settings() -> void:
+	settings_file.load("user://settings.cfg")
+	for key in settings.keys():
+		settings[key] = settings_file.get_value("game", key, settings[key])
+
+func _save_settings() -> void:
+	for key in settings.keys():
+		settings_file.set_value("game", key, settings[key])
+	settings_file.save("user://settings.cfg")
+
+func _ui(key: String) -> String:
+	var words := {
+		"en": {"begin":"BEGIN","settings":"SETTINGS","back":"BACK","graphics":"GRAPHICS","language":"LANGUAGE","sound":"SOUND","controls":"CONTROLS","low":"LOW","medium":"MEDIUM","high":"HIGH","master":"MASTER VOLUME","ambience":"AMBIENCE","voices":"VOICES","sensitivity":"LOOK SENSITIVITY","speed":"MOVEMENT SPEED","invert":"INVERT VERTICAL LOOK","move_hint":"LEFT SIDE: MOVE     RIGHT SIDE: LOOK","hide":"HIDE","throw":"THROW STONE","resume":"RESUME"},
+		"uk": {"begin":"ПОЧАТИ","settings":"НАЛАШТУВАННЯ","back":"НАЗАД","graphics":"ГРАФІКА","language":"МОВА","sound":"ЗВУК","controls":"КЕРУВАННЯ","low":"НИЗЬКА","medium":"СЕРЕДНЯ","high":"ВИСОКА","master":"ЗАГАЛЬНА ГУЧНІСТЬ","ambience":"АТМОСФЕРА","voices":"ГОЛОСИ","sensitivity":"ЧУТЛИВІСТЬ ОГЛЯДУ","speed":"ШВИДКІСТЬ РУХУ","invert":"ІНВЕРТУВАТИ ВЕРТИКАЛЬНИЙ ОГЛЯД","move_hint":"ЛІВА ЧАСТИНА: РУХ     ПРАВА: ОГЛЯД","hide":"СХОВАТИСЯ","throw":"КИНУТИ КАМІНЬ","resume":"ПРОДОВЖИТИ"},
+		"pl": {"begin":"ROZPOCZNIJ","settings":"USTAWIENIA","back":"WRÓĆ","graphics":"GRAFIKA","language":"JĘZYK","sound":"DŹWIĘK","controls":"STEROWANIE","low":"NISKA","medium":"ŚREDNIA","high":"WYSOKA","master":"GŁOŚNOŚĆ GŁÓWNA","ambience":"ATMOSFERA","voices":"GŁOSY","sensitivity":"CZUŁOŚĆ ROZGLĄDANIA","speed":"PRĘDKOŚĆ RUCHU","invert":"ODWRÓĆ OŚ PIONOWĄ","move_hint":"LEWA STRONA: RUCH     PRAWA: ROZGLĄDANIE","hide":"UKRYJ SIĘ","throw":"RZUĆ KAMIENIEM","resume":"WRÓĆ DO GRY"}
+	}
+	var lang := ["uk", "pl", "en"][clampi(int(settings.language), 0, 2)]
+	return words[lang].get(key, key)
+
 func _build_ui() -> void:
 	menu_layer = CanvasLayer.new()
+	menu_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(menu_layer)
-	var root := Control.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	menu_layer.add_child(root)
-	menu_panel = root
+	menu_panel = Control.new()
+	menu_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_layer.add_child(menu_panel)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_panel.add_child(center)
+	var menu_box := VBoxContainer.new()
+	menu_box.custom_minimum_size = Vector2(320, 0)
+	menu_box.add_theme_constant_override("separation", 14)
+	center.add_child(menu_box)
 	var title := Label.new()
 	title.text = "THE LAST PUZZLE"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 34)
-	title.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	title.position = Vector2(-220, 95)
-	title.size = Vector2(440, 60)
-	root.add_child(title)
+	menu_box.add_child(title)
 	var subtitle := Label.new()
 	subtitle.text = "You have been here before."
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	subtitle.position = Vector2(-220, 155)
-	subtitle.size = Vector2(440, 40)
-	root.add_child(subtitle)
+	menu_box.add_child(subtitle)
 	var start := Button.new()
-	start.text = "BEGIN"
-	start.custom_minimum_size = Vector2(190, 54)
-	start.set_anchors_preset(Control.PRESET_CENTER)
-	start.position = Vector2(-95, 10)
+	start.text = _ui("begin")
+	start.custom_minimum_size = Vector2(240, 52)
 	start.pressed.connect(_start_game)
-	root.add_child(start)
+	menu_box.add_child(start)
+	settings_menu_button = Button.new()
+	settings_menu_button.text = _ui("settings")
+	settings_menu_button.custom_minimum_size = Vector2(240, 48)
+	settings_menu_button.pressed.connect(_show_settings)
+	menu_box.add_child(settings_menu_button)
+
+	settings_panel = PanelContainer.new()
+	settings_panel.set_anchors_preset(Control.PRESET_CENTER)
+	settings_panel.position = Vector2(-250, -260)
+	settings_panel.size = Vector2(500, 520)
+	settings_panel.custom_minimum_size = Vector2(500, 520)
+	menu_layer.add_child(settings_panel)
+	var settings_box := VBoxContainer.new()
+	settings_box.add_theme_constant_override("separation", 7)
+	settings_panel.add_child(settings_box)
+	var settings_title := Label.new()
+	settings_title.text = _ui("settings")
+	settings_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	settings_title.add_theme_font_size_override("font_size", 25)
+	settings_box.add_child(settings_title)
+	_add_section(settings_box, "graphics")
+	graphics_option = OptionButton.new()
+	for option in [_ui("low"), _ui("medium"), _ui("high")]:
+		graphics_option.add_item(option)
+	graphics_option.selected = int(settings.graphics)
+	graphics_option.item_selected.connect(_on_graphics_changed)
+	settings_box.add_child(graphics_option)
+	_add_section(settings_box, "language")
+	language_option = OptionButton.new()
+	language_option.add_item("Українська")
+	language_option.add_item("Polski")
+	language_option.add_item("English")
+	language_option.selected = int(settings.language)
+	language_option.item_selected.connect(_on_language_changed)
+	settings_box.add_child(language_option)
+	_add_section(settings_box, "sound")
+	master_slider = _add_slider(settings_box, "master", 0.0, 1.0, float(settings.master), 0.05, _on_master_changed)
+	ambience_slider = _add_slider(settings_box, "ambience", 0.0, 1.0, float(settings.ambience), 0.05, _on_ambience_changed)
+	voices_slider = _add_slider(settings_box, "voices", 0.0, 1.0, float(settings.voices), 0.05, _on_voices_changed)
+	_add_section(settings_box, "controls")
+	sensitivity_slider = _add_slider(settings_box, "sensitivity", 0.001, 0.01, float(settings.sensitivity), 0.0005, _on_sensitivity_changed)
+	speed_slider = _add_slider(settings_box, "speed", 2.0, 5.0, float(settings.walk_speed), 0.1, _on_speed_changed)
+	invert_check = CheckButton.new()
+	invert_check.text = _ui("invert")
+	invert_check.button_pressed = bool(settings.invert_y)
+	invert_check.toggled.connect(_on_invert_changed)
+	settings_box.add_child(invert_check)
+	var back := Button.new()
+	back.text = _ui("back")
+	back.pressed.connect(_close_settings)
+	settings_box.add_child(back)
+	settings_panel.visible = false
+
+	var hud := Control.new()
+	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	menu_layer.add_child(hud)
 	message_label = Label.new()
-	message_label.text = ""
 	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	message_label.position = Vector2(-280, -110)
 	message_label.size = Vector2(560, 50)
-	var hud := Control.new()
-	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	menu_layer.add_child(hud)
 	hud.add_child(message_label)
 	hint_label = Label.new()
-	hint_label.text = "LEFT SIDE: MOVE     RIGHT SIDE: LOOK"
+	hint_label.text = _ui("move_hint")
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	hint_label.position = Vector2(-250, -42)
@@ -319,7 +415,7 @@ func _build_ui() -> void:
 	hud.add_child(hint_label)
 	hint_label.visible = false
 	hide_button = Button.new()
-	hide_button.text = "HIDE"
+	hide_button.text = _ui("hide")
 	hide_button.position = Vector2(22, -142)
 	hide_button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	hide_button.custom_minimum_size = Vector2(112, 54)
@@ -327,25 +423,172 @@ func _build_ui() -> void:
 	hud.add_child(hide_button)
 	hide_button.visible = false
 	distract_button = Button.new()
-	distract_button.text = "THROW STONE"
+	distract_button.text = _ui("throw")
 	distract_button.position = Vector2(-154, -142)
 	distract_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	distract_button.custom_minimum_size = Vector2(132, 54)
 	distract_button.pressed.connect(_distract_enemy)
 	hud.add_child(distract_button)
 	distract_button.visible = false
+	var pause_button := Button.new()
+	pause_button.text = "Ⅱ"
+	pause_button.position = Vector2(-72, 18)
+	pause_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	pause_button.custom_minimum_size = Vector2(54, 48)
+	pause_button.pressed.connect(_toggle_pause_menu)
+	hud.add_child(pause_button)
+	_apply_settings()
+
+func _add_section(parent: VBoxContainer, key: String) -> void:
+	var label := Label.new()
+	label.text = _ui(key)
+	label.add_theme_font_size_override("font_size", 15)
+	parent.add_child(label)
+
+func _add_slider(parent: VBoxContainer, key: String, min_value: float, max_value: float, initial: float, step: float, callback: Callable) -> HSlider:
+	var row := VBoxContainer.new()
+	var label := Label.new()
+	label.text = _ui(key)
+	row.add_child(label)
+	var slider := HSlider.new()
+	slider.min_value = min_value
+	slider.max_value = max_value
+	slider.step = step
+	slider.value = initial
+	slider.custom_minimum_size = Vector2(430, 20)
+	slider.value_changed.connect(callback)
+	row.add_child(slider)
+	parent.add_child(row)
+	return slider
 
 func _show_menu() -> void:
 	menu_layer.visible = true
+	menu_panel.visible = true
+	settings_panel.visible = false
+	get_tree().paused = false
+
+func _show_settings() -> void:
+	settings_panel.visible = true
+	menu_panel.visible = false
+	if started:
+		get_tree().paused = true
+
+func _close_settings() -> void:
+	settings_panel.visible = false
+	if started:
+		menu_panel.visible = false
+		get_tree().paused = false
+	else:
+		menu_panel.visible = true
+
+func _toggle_pause_menu() -> void:
+	if not started:
+		return
+	if get_tree().paused:
+		get_tree().paused = false
+		menu_panel.visible = false
+		settings_panel.visible = false
+	else:
+		_show_settings()
+
+func _on_graphics_changed(value: int) -> void:
+	settings.graphics = value
+	_apply_settings()
+	_save_settings()
+
+func _on_language_changed(value: int) -> void:
+	settings.language = value
+	_save_settings()
+	get_tree().reload_current_scene()
+
+func _on_master_changed(value: float) -> void:
+	settings.master = value
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Master"), linear_to_db(maxf(value, 0.001)))
+	_save_settings()
+
+func _on_ambience_changed(value: float) -> void:
+	settings.ambience = value
+	if ambience_player:
+		ambience_player.volume_db = -21.0 + linear_to_db(maxf(value, 0.001))
+	_save_settings()
+
+func _on_voices_changed(value: float) -> void:
+	settings.voices = value
+	var idx := AudioServer.get_bus_index("Voices")
+	if idx >= 0:
+		AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(value, 0.001)))
+	_save_settings()
+
+func _on_sensitivity_changed(value: float) -> void:
+	settings.sensitivity = value
+	if player:
+		player.touch_sensitivity = value
+		player.mouse_sensitivity = value * 0.625
+	_save_settings()
+
+func _on_speed_changed(value: float) -> void:
+	settings.walk_speed = value
+	if player:
+		player.walk_speed = value
+	_save_settings()
+
+func _on_invert_changed(value: bool) -> void:
+	settings.invert_y = value
+	if player:
+		player.invert_look = value
+	_save_settings()
+
+func _apply_settings() -> void:
+	var quality := clampi(int(settings.graphics), 0, 2)
+	Engine.max_fps = [30, 45, 60][quality]
+	if environment_ref:
+		environment_ref.fog_density = [0.055, 0.035, 0.022][quality]
+	get_viewport().scaling_3d_scale = [0.7, 0.85, 1.0][quality]
+	if ambience_player:
+		ambience_player.volume_db = -21.0 + linear_to_db(maxf(float(settings.ambience), 0.001))
+	var master_idx := AudioServer.get_bus_index("Master")
+	if master_idx >= 0:
+		AudioServer.set_bus_volume_db(master_idx, linear_to_db(maxf(float(settings.master), 0.001)))
+	var voices_idx := AudioServer.get_bus_index("Voices")
+	if voices_idx >= 0:
+		AudioServer.set_bus_volume_db(voices_idx, linear_to_db(maxf(float(settings.voices), 0.001)))
+	if player:
+		player.touch_sensitivity = float(settings.sensitivity)
+		player.mouse_sensitivity = float(settings.sensitivity) * 0.625
+		player.walk_speed = float(settings.walk_speed)
+		player.invert_look = bool(settings.invert_y)
+
+func _translate_line(source: String) -> String:
+	var lang := int(settings.language)
+	if lang == 2:
+		return source
+	var translations := {
+		"There is no sky here. Only a place you have forgotten.": ["Тут немає неба. Є лише місце, яке ти забув.", "Nie ma tu nieba. Jest tylko miejsce, o którym zapomniałeś."],
+		"A piece of something. It feels familiar. The house is waiting.": ["Уламок чогось. Він здається знайомим. Будинок чекає.", "Fragment czegoś. Wydaje się znajomy. Dom czeka."],
+		"A voice, somewhere in the grass: “...cry...”": ["Голос десь у траві: «...cry...»", "Głos gdzieś w trawie: „...cry...”"],
+		"The grass is high enough to hide you. Be still.": ["Трава достатньо висока, щоб сховати тебе. Не рухайся.", "Trawa jest dość wysoka, by cię ukryć. Nie ruszaj się."],
+		"You step out of the grass. It begins to follow again.": ["Ти виходиш із трави. Воно знову починає йти за тобою.", "Wychodzisz z trawy. To znów zaczyna za tobą podążać."],
+		"You hold your breath. The footsteps pass nearby.": ["Ти затримуєш подих. Кроки проходять зовсім поруч.", "Wstrzymujesz oddech. Kroki przechodzą tuż obok."],
+		"You move again. The thing turns toward you.": ["Ти знову рухаєшся. Істота повертається до тебе.", "Znów się poruszasz. Stworzenie odwraca się w twoją stronę."],
+		"A stone cuts through the silence. Something follows the sound.": ["Камінь розтинає тишу. Щось іде на цей звук.", "Kamień przecina ciszę. Coś podąża za dźwiękiem."],
+		"The key turns, though there is no lock. The world remembers you.": ["Ключ повертається, хоча замка немає. Світ тебе пам'ятає.", "Klucz obraca się, choć nie ma zamka. Świat cię pamięta."],
+		"CHAPTER II — THE GARDEN OF ECHOES\nThree memories are missing. Find what the stones remember.": ["РОЗДІЛ II — САД ВІДЛУНЬ\nБракує трьох спогадів. Знайди те, що пам'ятають камені.", "ROZDZIAŁ II — OGRÓD ECH\nBrakuje trzech wspomnień. Znajdź to, co pamiętają kamienie."],
+		"A cold hand touches your shoulder. The place folds shut.": ["Холодна рука торкається твого плеча. Простір згортається.", "Zimna dłoń dotyka twojego ramienia. Przestrzeń się zamyka."],
+		"You are still here. It has gone back into the fog.": ["Ти все ще тут. Воно повернулося в туман.", "Nadal tu jesteś. To wróciło we mgłę."]
+	}
+	if translations.has(source):
+		return translations[source][0 if lang == 0 else 1]
+	return source
 
 func _start_game() -> void:
 	started = true
 	menu_panel.visible = false
+	settings_panel.visible = false
 	hint_label.visible = true
 	distract_button.visible = true
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	message_label.text = "There is no sky here. Only a place you have forgotten."
+	message_label.text = _translate_line("There is no sky here. Only a place you have forgotten.")
 	await get_tree().create_timer(5.0).timeout
 	message_label.text = ""
 
@@ -386,11 +629,11 @@ func _on_fragment_found(body: Node3D) -> void:
 	if fragment_collected or body != player:
 		return
 	fragment_collected = true
-	message_label.text = "A piece of something. It feels familiar. The house is waiting."
+	message_label.text = _translate_line("A piece of something. It feels familiar. The house is waiting.")
 	if enemy:
 		enemy.global_position = player.global_position + Vector3(0, 0, -13)
 	await get_tree().create_timer(4.0).timeout
-	message_label.text = "A voice, somewhere in the grass: “...cry...”"
+	message_label.text = _translate_line("A voice, somewhere in the grass: “...cry...”")
 	await get_tree().create_timer(4.0).timeout
 	message_label.text = ""
 
@@ -400,7 +643,7 @@ func _on_hide_zone_entered(body: Node3D) -> void:
 		inside_hide_zone = true
 		if hide_button:
 			hide_button.visible = true
-		message_label.text = "The grass is high enough to hide you. Be still."
+		message_label.text = _translate_line("The grass is high enough to hide you. Be still.")
 
 func _on_hide_zone_exited(body: Node3D) -> void:
 	if body == player:
@@ -408,13 +651,13 @@ func _on_hide_zone_exited(body: Node3D) -> void:
 		player_hidden = false
 		if hide_button:
 			hide_button.visible = false
-		message_label.text = "You step out of the grass. It begins to follow again."
+		message_label.text = _translate_line("You step out of the grass. It begins to follow again.")
 
 func _toggle_hide() -> void:
 	if not inside_hide_zone:
 		return
 	player_hidden = not player_hidden
-	message_label.text = "You hold your breath. The footsteps pass nearby." if player_hidden else "You move again. The thing turns toward you."
+	message_label.text = _translate_line("You hold your breath. The footsteps pass nearby.") if player_hidden else "You move again. The thing turns toward you."
 
 func _distract_enemy() -> void:
 	if not started or not enemy or player_hidden:
@@ -435,7 +678,7 @@ func _distract_enemy() -> void:
 	flight.tween_callback(stone.queue_free)
 	distraction_active = true
 	distraction_time = 6.0
-	message_label.text = "A stone cuts through the silence. Something follows the sound."
+	message_label.text = _translate_line("A stone cuts through the silence. Something follows the sound.")
 
 func _on_memory_door_entered(body: Node3D) -> void:
 	if body != player or memory_door_used:
@@ -446,7 +689,7 @@ func _on_memory_door_entered(body: Node3D) -> void:
 	memory_door_used = true
 	player_hidden = false
 	distraction_active = false
-	message_label.text = "The key turns, though there is no lock. The world remembers you."
+	message_label.text = _translate_line("The key turns, though there is no lock. The world remembers you.")
 	await get_tree().create_timer(3.5).timeout
 	player.global_position = Vector3(24, 0.1, -34)
 	last_safe_position = player.global_position
@@ -454,7 +697,7 @@ func _on_memory_door_entered(body: Node3D) -> void:
 	echoes_found = 0
 	if enemy:
 		enemy.global_position = Vector3(42, 0, -48)
-	message_label.text = "CHAPTER II — THE GARDEN OF ECHOES\nThree memories are missing. Find what the stones remember."
+	message_label.text = _translate_line("CHAPTER II — THE GARDEN OF ECHOES\nThree memories are missing. Find what the stones remember.")
 
 
 func _build_memory_garden() -> void:
@@ -535,14 +778,14 @@ func _creature_caught_player() -> void:
 	if creature_cooldown:
 		return
 	creature_cooldown = true
-	message_label.text = "A cold hand touches your shoulder. The place folds shut."
+	message_label.text = _translate_line("A cold hand touches your shoulder. The place folds shut.")
 	player.global_position = last_safe_position
 	player.velocity = Vector3.ZERO
 	if enemy:
 		enemy.global_position = Vector3(8, 0, -28) if not chapter_two else Vector3(42, 0, -48)
 	distraction_active = false
 	await get_tree().create_timer(2.8).timeout
-	message_label.text = "You are still here. It has gone back into the fog."
+	message_label.text = _translate_line("You are still here. It has gone back into the fog.")
 	await get_tree().create_timer(2.5).timeout
 	message_label.text = ""
 	creature_cooldown = false
