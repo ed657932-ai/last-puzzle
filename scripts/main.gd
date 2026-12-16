@@ -746,7 +746,7 @@ func _start_game() -> void:
 	mobile_joystick.visible = OS.has_feature("mobile")
 	menu_panel.visible = false
 	settings_panel.visible = false
-	pause_button.visible = true
+	pause_button.visible = false
 	hint_label.visible = false
 	distract_button.visible = false
 	if not OS.has_feature("mobile"):
@@ -772,6 +772,7 @@ func _start_game() -> void:
 	intro_active = false
 	player.joystick = Vector2.ZERO
 	player.set_physics_process(true)
+	pause_button.visible = true
 	hint_label.visible = true
 	distract_button.visible = true
 
