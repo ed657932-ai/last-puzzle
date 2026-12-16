@@ -328,7 +328,7 @@ void fragment() {
 	porch_light.omni_range = 8
 	house.add_child(porch_light)
 	elder_figure = _make_figure(Color(0.30, 0.30, 0.30))
-	elder_figure.position = Vector3(1.0, 0, 4.0)
+	elder_figure.position = Vector3(1.0, 0, 0.8)
 	elder_figure.set_meta("idle_phase", randf_range(0.0, TAU))
 	house.add_child(elder_figure)
 	# Sparse lamps fade into the fog.
@@ -342,7 +342,7 @@ void fragment() {
 		add_child(bulb)
 	# A strange pale fragment lies in the grass near the path.
 	var fragment_area := Area3D.new()
-	fragment_area.position = Vector3(2.2, 0.55, -5.0)
+	fragment_area.position = Vector3(-8.5, 0.55, -23.0)
 	var fragment_shape := CollisionShape3D.new()
 	var fragment_sphere := SphereShape3D.new()
 	fragment_sphere.radius = 1.15
@@ -889,9 +889,9 @@ func _translate_line(source: String) -> String:
 		"CHAPTER II — THE GARDEN OF ECHOES\nThree memories are missing. Find what the stones remember.": ["РОЗДІЛ II — САД ВІДЛУНЬ\nБракує трьох спогадів. Знайди те, що пам'ятають камені.","ROZDZIAŁ II — OGRÓD ECH\nBrakuje trzech wspomnień. Znajdź to, co pamiętają kamienie.","CHAPTER II — THE GARDEN OF ECHOES\nThree memories are missing. Find what the stones remember.","ГЛАВА II — САД ЭХА\nНе хватает трёх воспоминаний. Узнай, что помнят камни.","第二章——回声花园\n缺失了三段记忆。寻找石头所记得的东西。","第2章 — こだまの庭\n三つの記憶が失われている。石が覚えているものを探せ。"],
 		"A cold hand touches your shoulder. The place folds shut.": ["Холодна рука торкається твого плеча. Простір згортається.","Zimna dłoń dotyka twojego ramienia. Przestrzeń się zamyka.","A cold hand touches your shoulder. The place folds shut.","Холодная рука касается твоего плеча. Пространство складывается.","一只冰冷的手碰了碰你的肩膀。空间合拢了。","冷たい手が肩に触れる。空間が閉じていく。"],
 		"You are still here. It has gone back into the fog.": ["Ти все ще тут. Воно повернулося в туман.","Nadal tu jesteś. To wróciło we mgłę.","You are still here. It has gone back into the fog.","Ты всё ещё здесь. Оно вернулось в туман.","你还在这里。它已经退回雾中。","まだここにいる。それは霧の中へ戻っていった。"],
-		"The old man places a small key in your hand. It is warm.": ["Старий кладе тобі в долоню маленький ключ. Він теплий.","Starzec wkłada ci do dłoni mały klucz. Jest ciepły.","The old man places a small key in your hand. It is warm.","Старик кладёт тебе в ладонь маленький ключ. Он тёплый.","老人把一把小钥匙放进你手中。它是温热的。","老人が小さな鍵を手のひらに置く。温かい。"],
-		"“You don't remember anything?”": ["«Ти нічого не пам'ятаєш?»","„Nic nie pamiętasz?”","“You don't remember anything?”","«Ты ничего не помнишь?»","「你什么都不记得了吗？」","「何も覚えていないのか？」"],
-		"“Then find the door that has no handle.”": ["«Тоді знайди двері без ручки».","„Więc znajdź drzwi bez klamki.”","“Then find the door that has no handle.”","«Тогда найди дверь без ручки».","「那就去找一扇没有把手的门。」","「それなら取っ手のない扉を探すんだ。」"],
+		"The old man places a small key in your hand. It is warm.": ["Він залишає щось у твоїй долоні. Воно пам'ятає твою руку.","Starzec zostawia coś na twojej dłoni. To pamięta twój dotyk.","He leaves something in your palm. It remembers your hand.","Он оставляет что-то у тебя на ладони. Оно помнит твою руку.","他把某样东西放在你掌心。它记得你的手。","老人は何かを手のひらに残す。それは君の手を覚えている。"],
+		"“You don't remember anything?”": ["«Ти повернувся не з тією кількістю тіней».","„Wróciłeś z niewłaściwą liczbą cieni.”","“You came back with the wrong number of shadows.”","«Ты вернулся с неправильным числом теней».","「你带回来的影子数量不对。」","「影の数が合わないまま戻ってきたな。」"],
+		"“Then find the door that has no handle.”": ["«Двері самі впізнають те, що ти забув».","„Drzwi rozpoznają to, o czym zapomniałeś.”","“The door will know what you forgot.”","«Дверь узнает то, что ты забыл».","「那扇门会认出你遗忘的东西。」","「扉は君が忘れたものを知っている。」"],
 		"The door is only a dark outline. Something is still missing.": ["Двері — лише темний контур. Чогось іще бракує.","Drzwi są tylko ciemnym zarysem. Czegoś jeszcze brakuje.","The door is only a dark outline. Something is still missing.","Дверь — лишь тёмный контур. Чего-то всё ещё не хватает.","那扇门只是一道黑色轮廓。还缺少什么。","扉は暗い輪郭にすぎない。まだ何かが足りない。"],
 		"An echo: a porch light in a room that no longer exists.": ["Відлуння: світло на ґанку кімнати, якої більше немає.","Echo: światło na werandzie pokoju, który już nie istnieje.","An echo: a porch light in a room that no longer exists.","Эхо: свет на крыльце комнаты, которой больше нет.","回声：一间早已不存在的房间里，门廊上的灯光。","こだま：もう存在しない部屋の、玄関灯。"],
 		"An echo: someone laughing behind a closed door.": ["Відлуння: хтось сміється за зачиненими дверима.","Echo: ktoś śmieje się za zamkniętymi drzwiami.","An echo: someone laughing behind a closed door.","Эхо: кто-то смеётся за закрытой дверью.","回声：有人在紧闭的门后笑着。","こだま：閉ざされた扉の向こうで誰かが笑っている。"],
@@ -1186,7 +1186,7 @@ func _process(delta: float) -> void:
 		safe_position_timer = 0.0
 		if enemy and player.global_position.distance_to(enemy.global_position) > 13.0 and not player_hidden:
 			last_safe_position = player.global_position
-	if not elder_spoken and player.global_position.distance_to(Vector3(1,0,-9)) < 5.0:
+	if not elder_spoken and player.global_position.distance_to(Vector3(1,-0.0,-12.2)) < 3.8:
 		elder_spoken = true
 		message_label.text = _translate_line("The old man places a small key in your hand. It is warm.")
 		await get_tree().create_timer(4.0).timeout
