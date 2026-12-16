@@ -112,6 +112,30 @@ func _noise_texture(frequency: float, contrast: float = 1.0) -> NoiseTexture2D:
 	texture.noise = noise
 	return texture
 
+func _play_soft_tone(frequency: float, duration: float, gain: float = 0.12) -> void:
+	var rate := 11025
+	var sample_count := maxi(1, int(rate * duration))
+	var wave := AudioStreamWAV.new()
+	wave.format = AudioStreamWAV.FORMAT_16_BITS
+	wave.mix_rate = rate
+	wave.stereo = false
+	var bytes := PackedByteArray()
+	bytes.resize(sample_count * 2)
+	for i in range(sample_count):
+		var t := float(i) / float(rate)
+		var fade := pow(1.0 - float(i) / float(sample_count), 2.2)
+		var swell := 0.72 + 0.28 * sin(TAU * t / duration)
+		var sample := sin(TAU * frequency * t) * 0.72 + sin(TAU * frequency * 1.503 * t) * 0.18
+		bytes.encode_s16(i * 2, int(sample * fade * swell * 5200.0))
+	wave.data = bytes
+	var sound := AudioStreamPlayer.new()
+	sound.stream = wave
+	sound.bus = "Ambience"
+	sound.volume_db = linear_to_db(maxf(gain, 0.001))
+	sound.finished.connect(sound.queue_free)
+	add_child(sound)
+	sound.play()
+
 func _build_ambience() -> void:
 	# A quiet, synthesized low drone: generated at runtime, so the APK stays small.
 	var rate := 11025
@@ -949,6 +973,7 @@ func _on_fragment_found(body: Node3D) -> void:
 	if fragment_collected or body != player:
 		return
 	fragment_collected = true
+	_play_soft_tone(660.0, 1.35, 0.14)
 	message_label.text = _translate_line("A piece of something. It feels familiar. The house is waiting.")
 	if enemy:
 		enemy.global_position = player.global_position + Vector3(0, 0, -13)
@@ -1007,6 +1032,7 @@ func _on_memory_door_entered(body: Node3D) -> void:
 		message_label.text = _translate_line("The door is only a dark outline. Something is still missing.")
 		return
 	memory_door_used = true
+	_play_soft_tone(92.0, 2.2, 0.18)
 	player_hidden = false
 	distraction_active = false
 	message_label.text = _translate_line("The key turns, though there is no lock. The world remembers you.")
@@ -1073,6 +1099,7 @@ func _on_echo_found(body: Node3D, index: int) -> void:
 		return
 	area.queue_free()
 	echoes_found += 1
+	_play_soft_tone(440.0 + float(index) * 110.0, 1.6, 0.12)
 	var lines := [
 		"An echo: a porch light in a room that no longer exists.",
 		"An echo: someone laughing behind a closed door.",
