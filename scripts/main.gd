@@ -21,6 +21,7 @@ var player_hidden := false
 var distraction_active := false
 var distraction_target := Vector3.ZERO
 var distraction_time := 0.0
+var stone_cooldown := 0.0
 var hide_button: Button
 var crouch_button: Button
 var distract_button: Button
@@ -1177,6 +1178,8 @@ func _process(delta: float) -> void:
 		distraction_time -= delta
 		if distraction_time <= 0.0:
 			distraction_active = false
+	if stone_cooldown > 0.0:
+		stone_cooldown = maxf(0.0, stone_cooldown - delta)
 	# Move the soft checkpoint forward while the creature is far away.
 	safe_position_timer += delta
 	if safe_position_timer >= 2.0:
@@ -1232,8 +1235,9 @@ func _toggle_crouch() -> void:
 
 
 func _distract_enemy() -> void:
-	if not started or not enemy or player_hidden:
+	if not started or not enemy or player_hidden or stone_cooldown > 0.0:
 		return
+	stone_cooldown = 2.2
 	var forward := -player.global_transform.basis.z
 	distraction_target = player.global_position + forward * 13.0
 	distraction_target.y = 0.0
@@ -1242,11 +1246,19 @@ func _distract_enemy() -> void:
 	stone_mesh.radius = 0.12
 	stone_mesh.height = 0.24
 	stone.mesh = stone_mesh
-	stone.material_override = _mat(Color(0.18, 0.18, 0.18))
-	stone.global_position = player.global_position + Vector3(0, 1.2, 0)
+	stone.material_override = _mat(Color(0.18, 0.18, 0.18), 0.92, _noise_texture(0.7))
+	stone.scale = Vector3(1.25, 0.72, 0.9)
+	stone.rotation = Vector3(randf_range(-0.5, 0.5), randf_range(0.0, TAU), randf_range(-0.5, 0.5))
+	stone.global_position = player.global_position + Vector3(0, 1.15, 0)
 	add_child(stone)
+	var landing := distraction_target
 	var flight := create_tween()
-	flight.tween_property(stone, "global_position", distraction_target, 0.55)
+	flight.set_trans(Tween.TRANS_QUAD)
+	flight.set_ease(Tween.EASE_OUT)
+	flight.tween_property(stone, "global_position", (stone.global_position + landing) * 0.5 + Vector3(0, 2.0, 0), 0.28)
+	flight.set_ease(Tween.EASE_IN)
+	flight.tween_property(stone, "global_position", landing, 0.34)
+	flight.tween_callback(_play_soft_tone.bind(145.0, 0.32, 0.10))
 	flight.tween_callback(stone.queue_free)
 	distraction_active = true
 	distraction_time = 6.0
