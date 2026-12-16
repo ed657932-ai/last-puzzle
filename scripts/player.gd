@@ -196,9 +196,9 @@ func _physics_process(delta: float) -> void:
 	var target_z := direction.z * walk_speed
 	velocity.x = move_toward(velocity.x, target_x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, target_z, acceleration * delta)
-	if direction.length_squared() > 0.001:
-		var target_yaw := atan2(-direction.x, -direction.z)
-		rotation.y = lerp_angle(rotation.y, target_yaw, minf(delta * 10.0, 1.0))
+	if input.length_squared() > 0.001 and visual:
+		var target_yaw := atan2(-input.x, -input.y)
+		visual.rotation.y = lerp_angle(visual.rotation.y, target_yaw, minf(delta * 10.0, 1.0))
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	else:
