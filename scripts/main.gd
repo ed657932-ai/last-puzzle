@@ -7,6 +7,7 @@ var menu_layer: CanvasLayer
 var menu_panel: Control
 var hint_label: Label
 var mobile_joystick: Control
+var intro_active := false
 var fragment_collected := false
 var started := false
 var enemy: Node3D
@@ -169,10 +170,10 @@ func _build_world() -> void:
 	var dark := _mat(Color(0.16, 0.16, 0.16), 1.0, _noise_texture(0.08))
 	var wall := _mat(Color(0.58, 0.58, 0.58), 1.0, _noise_texture(0.035))
 	var roof := _mat(Color(0.25, 0.25, 0.25), 1.0, _noise_texture(0.07))
-	var grass_mat := _mat(Color(0.62, 0.62, 0.62), 1.0, _noise_texture(0.12))
+	var grass_mat := _mat(Color(0.72, 0.72, 0.72), 1.0, _noise_texture(0.12))
 	_box(self, Vector3(180, 1, 180), Vector3(0, -0.55, 0), ground, true)
 	# A pale, uneven-looking field of knee-high grass, batched for mobile GPUs.
-	_add_grass(self, 260, Vector3.ZERO, Vector2(48, 48), 0.35, 0.85, 0.055, grass_mat)
+	_add_grass(self, 4200, Vector3.ZERO, Vector2(42, 42), 0.48, 1.05, 0.075, grass_mat)
 	# A small house and a warm, isolated porch light.
 	var house := Node3D.new()
 	house.position = Vector3(0, 0, -13)
@@ -232,7 +233,7 @@ func _build_world() -> void:
 	hide_area.body_entered.connect(_on_hide_zone_entered)
 	hide_area.body_exited.connect(_on_hide_zone_exited)
 	add_child(hide_area)
-	_add_grass(self, 90, Vector3(-7, 0.35, -11), Vector2(2.2, 2.2), 0.9, 1.45, 0.09, grass_mat)
+	_add_grass(self, 520, Vector3(-7, 0.35, -11), Vector2(2.8, 2.8), 0.95, 1.55, 0.095, grass_mat)
 	# A doorframe standing in the fog, behind the house.
 	var door_mat := _mat(Color(0.035, 0.035, 0.035))
 	_box(self, Vector3(0.28, 3.4, 0.35), Vector3(-1.15, 1.7, -17.5), door_mat)
@@ -340,11 +341,14 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "THE LAST PUZZLE"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 34)
+	title.add_theme_font_size_override("font_size", 38)
+	title.add_theme_color_override("font_color", Color(0.94, 0.94, 0.94))
 	menu_box.add_child(title)
 	var subtitle := Label.new()
 	subtitle.text = _ui("subtitle")
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_color_override("font_color", Color(0.72, 0.72, 0.72))
+	subtitle.add_theme_font_size_override("font_size", 17)
 	menu_box.add_child(subtitle)
 	var start := Button.new()
 	start.text = _ui("begin")
@@ -642,17 +646,33 @@ func _translate_line(source: String) -> String:
 	return source
 
 func _start_game() -> void:
+	if started:
+		return
 	started = true
+	intro_active = true
 	mobile_joystick.visible = OS.has_feature("mobile")
 	menu_panel.visible = false
 	settings_panel.visible = false
-	hint_label.visible = true
-	distract_button.visible = true
+	hint_label.visible = false
+	distract_button.visible = false
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	message_label.modulate.a = 0.0
 	message_label.text = _translate_line("There is no sky here. Only a place you have forgotten.")
-	await get_tree().create_timer(5.0).timeout
+	var intro_tween := create_tween()
+	intro_tween.tween_property(message_label, "modulate:a", 1.0, 1.4)
+	await intro_tween.finished
+	await get_tree().create_timer(2.8).timeout
+	message_label.text = _translate_line("A voice, somewhere in the grass: “...cry...”")
+	await get_tree().create_timer(2.4).timeout
+	var fade := create_tween()
+	fade.tween_property(message_label, "modulate:a", 0.0, 1.5)
+	await fade.finished
 	message_label.text = ""
+	message_label.modulate.a = 1.0
+	intro_active = false
+	hint_label.visible = true
+	distract_button.visible = true
 
 func _build_ambient_life() -> void:
 	# Tiny shy creatures: simple meshes, no navigation, collision, or shadows.
