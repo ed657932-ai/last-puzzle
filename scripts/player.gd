@@ -208,11 +208,11 @@ func _physics_process(delta: float) -> void:
 	if not OS.has_feature("mobile"):
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var direction := (transform.basis * Vector3(input.x, 0, input.y)).normalized()
+	var effective_speed := walk_speed * (0.52 if crouched else 1.0)
 	var target_x := direction.x * effective_speed
 	var target_z := direction.z * effective_speed
 	velocity.x = move_toward(velocity.x, target_x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, target_z, acceleration * delta)
-	var effective_speed := walk_speed * (0.52 if crouched else 1.0)
 	if input.length_squared() > 0.001 and visual:
 		var target_yaw := atan2(-input.x, -input.y)
 		visual.rotation.y = lerp_angle(visual.rotation.y, target_yaw, minf(delta * 10.0, 1.0))
