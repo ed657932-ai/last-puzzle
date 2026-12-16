@@ -13,6 +13,7 @@ var intro_active := false
 var fragment_collected := false
 var started := false
 var enemy: Node3D
+var enemy_limbs: Array[Node3D] = []
 var elder_figure: Node3D
 var elder_spoken := false
 var inside_hide_zone := false
@@ -451,6 +452,7 @@ func _make_figure(color: Color, monster := false) -> Node3D:
 			limb.rotation.z = side * -0.18
 			limb.material_override = material
 			root.add_child(limb)
+			enemy_limbs.append(limb)
 		var back := MeshInstance3D.new()
 		var back_mesh := SphereMesh.new()
 		back_mesh.radius = 0.42
@@ -1107,6 +1109,9 @@ func _update_enemy(delta: float) -> void:
 			enemy_body.velocity = Vector3.ZERO
 		if not player_hidden and not distraction_active and not creature_cooldown and distance < 1.55:
 			_creature_caught_player()
+		var gait := sin(float(Time.get_ticks_msec()) * 0.006) * (0.32 if enemy_body.velocity.length() > 0.08 else 0.04)
+		for i in range(enemy_limbs.size()):
+			enemy_limbs[i].rotation.x = gait if i == 0 else -gait
 		enemy.rotation.z = sin(Time.get_ticks_msec() * 0.0017) * 0.025
 
 func _process_ambient_life(delta: float) -> void:
