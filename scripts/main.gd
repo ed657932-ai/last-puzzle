@@ -296,7 +296,7 @@ func _build_world() -> void:
 	hide_area.body_entered.connect(_on_hide_zone_entered)
 	hide_area.body_exited.connect(_on_hide_zone_exited)
 	add_child(hide_area)
-	_add_grass(self, 520, Vector3(-7, 0.35, -11), Vector2(2.8, 2.8), 0.95, 1.55, 0.095, grass_mat)
+	_add_grass(self, 260, Vector3(-7, 0.18, -11), Vector2(3.2, 3.2), 0.65, 1.05, 0.16, grass_mat)
 	# A doorframe standing in the fog, behind the house.
 	var door_mat := _mat(Color(0.035, 0.035, 0.035))
 	_box(self, Vector3(0.28, 3.4, 0.35), Vector3(-1.15, 1.7, -17.5), door_mat)
@@ -562,7 +562,7 @@ func _build_ui() -> void:
 
 	crouch_button = Button.new()
 	crouch_button.text = _ui("crouch")
-	crouch_button.position = Vector2(-150, -150)
+	crouch_button.position = Vector2(-150, -220)
 	crouch_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	crouch_button.custom_minimum_size = Vector2(112, 54)
 	crouch_button.pressed.connect(_toggle_crouch)
@@ -845,7 +845,7 @@ func _update_grass_streaming() -> void:
 			var center_pos := Vector3((float(key.x) + 0.5) * grass_chunk_size, 0.0, (float(key.y) + 0.5) * grass_chunk_size)
 			chunk.position = Vector3.ZERO
 			add_child(chunk)
-			_add_grass(chunk, 180, center_pos, Vector2(grass_chunk_size * 0.5, grass_chunk_size * 0.5), 0.48, 1.05, 0.075, grass_material)
+			_add_grass(chunk, 260, center_pos, Vector2(grass_chunk_size * 0.5, grass_chunk_size * 0.5), 0.55, 1.0, 0.14, grass_material)
 			grass_chunks[key] = chunk
 
 func _build_ambient_life() -> void:
@@ -933,6 +933,49 @@ func _build_ambient_life() -> void:
 		add_child(butterfly)
 		butterflies.append(butterfly)
 
+func _physics_process(delta: float) -> void:
+	if started and not intro_active and enemy and fragment_collected:
+		_update_enemy(delta)
+
+func _update_enemy(delta: float) -> void:
+	var target := player.global_position
+	if distraction_active:
+		target = distraction_target
+	var enemy_body := enemy as CharacterBody3D
+	if enemy_body:
+		var to_target := target - enemy.global_position
+		to_target.y = 0.0
+		var distance := to_target.length()
+		if distance > 1.35:
+			var desired := to_target.normalized()
+			var space := get_world_3d().direct_space_state
+			var origin := enemy.global_position + Vector3.UP * 0.9
+			var probe := PhysicsRayQueryParameters3D.create(origin, origin + desired * 1.8)
+			probe.exclude = [enemy_body.get_rid()]
+			if not space.intersect_ray(probe).is_empty():
+				var side := Vector3(-desired.z, 0.0, desired.x)
+				var left_probe := PhysicsRayQueryParameters3D.create(origin, origin + side * 2.0)
+				left_probe.exclude = [enemy_body.get_rid()]
+				var right_probe := PhysicsRayQueryParameters3D.create(origin, origin - side * 2.0)
+				right_probe.exclude = [enemy_body.get_rid()]
+				var left_blocked := not space.intersect_ray(left_probe).is_empty()
+				var right_blocked := not space.intersect_ray(right_probe).is_empty()
+				if left_blocked and not right_blocked:
+					desired = -side
+				elif right_blocked and not left_blocked:
+					desired = side
+				else:
+					desired = side
+			enemy_body.velocity.x = desired.x * (1.0 if distraction_active else 0.62)
+			enemy_body.velocity.z = desired.z * (1.0 if distraction_active else 0.62)
+			enemy_body.move_and_slide()
+			enemy.look_at(enemy.global_position + desired, Vector3.UP)
+		else:
+			enemy_body.velocity = Vector3.ZERO
+		if not player_hidden and not distraction_active and not creature_cooldown and distance < 1.55:
+			_creature_caught_player()
+		enemy.rotation.z = sin(Time.get_ticks_msec() * 0.0017) * 0.025
+
 func _process_ambient_life(delta: float) -> void:
 	var now := float(Time.get_ticks_msec()) * 0.001
 	var player_moving := player != null and player.velocity.length() > 0.65
@@ -985,40 +1028,7 @@ func _process(delta: float) -> void:
 		distraction_time -= delta
 		if distraction_time <= 0.0:
 			distraction_active = false
-	if enemy and fragment_collected:
-		var target := player.global_position
-		if distraction_active:
-			target = distraction_target
-		var enemy_body := enemy as CharacterBody3D
-		if enemy_body:
-			var to_target := target - enemy.global_position
-			to_target.y = 0.0
-			var distance := to_target.length()
-			if distance > 1.35:
-				var desired := to_target.normalized()
-				# A short obstacle probe steers the creature around house walls instead of through them.
-				var space := get_world_3d().direct_space_state
-				var probe := PhysicsRayQueryParameters3D.create(enemy.global_position + Vector3.UP * 0.9, enemy.global_position + Vector3.UP * 0.9 + desired * 1.8)
-				probe.exclude = [enemy_body.get_rid()]
-				var hit := space.intersect_ray(probe)
-				if not hit.is_empty():
-					var side := Vector3(-desired.z, 0.0, desired.x)
-					var left_probe := PhysicsRayQueryParameters3D.create(enemy.global_position + Vector3.UP * 0.9, enemy.global_position + Vector3.UP * 0.9 + side * 2.0)
-					left_probe.exclude = [enemy_body.get_rid()]
-					var right_probe := PhysicsRayQueryParameters3D.create(enemy.global_position + Vector3.UP * 0.9, enemy.global_position + Vector3.UP * 0.9 - side * 2.0)
-					right_probe.exclude = [enemy_body.get_rid()]
-					var left_blocked := not space.intersect_ray(left_probe).is_empty()
-					var right_blocked := not space.intersect_ray(right_probe).is_empty()
-					desired = -side if left_blocked and not right_blocked else side if right_blocked and not left_blocked else side
-				enemy_body.velocity.x = desired.x * (1.0 if distraction_active else 0.62)
-				enemy_body.velocity.z = desired.z * (1.0 if distraction_active else 0.62)
-				enemy_body.move_and_slide()
-				enemy.look_at(enemy.global_position + desired, Vector3.UP)
-			else:
-				enemy_body.velocity = Vector3.ZERO
-			if not player_hidden and not distraction_active and not creature_cooldown and distance < 1.55:
-				_creature_caught_player()
-			enemy.rotation.z = sin(Time.get_ticks_msec() * 0.0017) * 0.025
+	_update_enemy(delta)
 	if not elder_spoken and player.global_position.distance_to(Vector3(1,0,-9)) < 5.0:
 		elder_spoken = true
 		message_label.text = _translate_line("The old man places a small key in your hand. It is warm.")
@@ -1037,7 +1047,7 @@ func _on_fragment_found(body: Node3D) -> void:
 	_play_soft_tone(660.0, 1.35, 0.14)
 	message_label.text = _translate_line("A piece of something. It feels familiar. The house is waiting.")
 	if enemy:
-		enemy.global_position = player.global_position + Vector3(0, 0, -13)
+		# The shape remains a distant presence; the sound and its slow approach announce danger.
 	await get_tree().create_timer(4.0).timeout
 	message_label.text = _translate_line("A voice, somewhere in the grass: “...cry...”")
 	await get_tree().create_timer(4.0).timeout
