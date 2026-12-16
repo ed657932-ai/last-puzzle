@@ -560,6 +560,7 @@ func _ui(key: String) -> String:
 
 func _build_ui() -> void:
 	menu_layer = CanvasLayer.new()
+	menu_layer.layer = 10
 	menu_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(menu_layer)
 	menu_panel = Control.new()
@@ -771,6 +772,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			_toggle_pause_menu()
 
 func _show_menu() -> void:
+	# Fail-safe: never leave a full-screen fade covering the title screen after startup.
+	if intro_fade:
+		intro_fade.visible = false
+		intro_fade.color = Color(0, 0, 0, 0)
+	if player and player.camera:
+		player.camera.current = true
+	menu_layer.layer = 10
+	menu_layer.visible = true
 	mobile_joystick.visible = false
 	pause_button.visible = false
 	menu_layer.visible = true
@@ -942,6 +951,11 @@ func _translate_line(source: String) -> String:
 	return source
 
 func _start_game() -> void:
+	if intro_fade:
+		intro_fade.visible = true
+		intro_fade.color = Color(0, 0, 0, 1)
+	if player and player.camera:
+		player.camera.current = true
 	if started:
 		return
 	started = true
