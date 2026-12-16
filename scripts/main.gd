@@ -873,20 +873,47 @@ func _resume_game() -> void:
 	pause_button.visible = true
 
 func _return_to_title() -> void:
+	# Return to a clean title state instead of leaving the paused run moving behind the menu.
 	get_tree().paused = false
 	started = false
 	intro_active = false
 	fragment_collected = false
+	elder_spoken = false
+	memory_door_used = false
+	chapter_two = false
+	echoes_found = 0
+	player_hidden = false
+	inside_hide_zone = false
+	distraction_active = false
+	creature_cooldown = false
+	last_safe_position = Vector3(0, 0.1, 5)
+	if player and is_instance_valid(player):
+		player.set_physics_process(false)
+		player.joystick = Vector2.ZERO
+		player.velocity = Vector3.ZERO
+		player.global_position = last_safe_position
+		player.rotation = Vector3.ZERO
+		if player.crouched:
+			player.set_crouched(false)
+		if player.camera:
+			player.camera.current = false
+	if enemy and is_instance_valid(enemy):
+		enemy.global_position = Vector3(8, 0, -28)
+	if menu_camera and is_instance_valid(menu_camera):
+		menu_camera.make_current()
 	menu_panel.visible = true
 	pause_panel.visible = false
 	settings_panel.visible = false
 	mobile_joystick.visible = false
 	pause_button.visible = false
+	hint_label.visible = false
+	crouch_button.visible = false
+	distract_button.visible = false
+	message_label.text = ""
+	message_label.modulate.a = 1.0
 	if intro_fade:
 		intro_fade.visible = false
 		intro_fade.color = Color(0, 0, 0, 0)
-	if menu_camera and is_instance_valid(menu_camera):
-		menu_camera.make_current()
 
 func _show_menu() -> void:
 	# Fail-safe: never leave a full-screen fade covering the title screen after startup.
