@@ -40,6 +40,7 @@ var sensitivity_slider: HSlider
 var speed_slider: HSlider
 var invert_check: CheckButton
 var ambience_player: AudioStreamPlayer
+var wind_player: AudioStreamPlayer
 var environment_ref: Environment
 var skitterers: Array[Node3D] = []
 var fireflies: Array[Node3D] = []
@@ -137,6 +138,31 @@ func _build_ambience() -> void:
 	ambience_player.volume_db = -21.0
 	ambience_player.autoplay = true
 	add_child(ambience_player)
+
+	# Soft, filtered wind-like noise gives the fog a living sound without speech loops.
+	var wind_wave := AudioStreamWAV.new()
+	wind_wave.format = AudioStreamWAV.FORMAT_16_BITS
+	wind_wave.mix_rate = rate
+	wind_wave.stereo = false
+	wind_wave.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wind_wave.loop_begin = 0
+	wind_wave.loop_end = count
+	var wind_bytes := PackedByteArray()
+	wind_bytes.resize(count * 2)
+	var filtered_noise := 0.0
+	for i in range(count):
+		var t := float(i) / float(rate)
+		filtered_noise = lerpf(filtered_noise, randf_range(-1.0, 1.0), 0.028)
+		var breath := 0.55 + 0.45 * sin(TAU * t / 8.0 - 0.8)
+		var sample := (filtered_noise * 0.34 + sin(TAU * 73.0 * t + sin(TAU * 0.13 * t)) * 0.045 + sin(TAU * 118.0 * t) * 0.018) * breath
+		wind_bytes.encode_s16(i * 2, int(clampf(sample, -1.0, 1.0) * 1800.0))
+	wind_wave.data = wind_bytes
+	wind_player = AudioStreamPlayer.new()
+	wind_player.stream = wind_wave
+	wind_player.bus = "Ambience"
+	wind_player.volume_db = -28.0
+	wind_player.autoplay = true
+	add_child(wind_player)
 
 func _add_grass(parent: Node3D, count: int, center: Vector3, spread: Vector2, height_min: float, height_max: float, width: float, material: Material) -> void:
 	# One MultiMesh batches hundreds of blades into a single draw call.
@@ -591,6 +617,8 @@ func _on_ambience_changed(value: float) -> void:
 	settings.ambience = value
 	if ambience_player:
 		ambience_player.volume_db = -21.0 + linear_to_db(maxf(value, 0.001))
+	if wind_player:
+		wind_player.volume_db = -28.0 + linear_to_db(maxf(value, 0.001))
 	_save_settings()
 
 func _on_voices_changed(value: float) -> void:
@@ -627,6 +655,8 @@ func _apply_settings() -> void:
 	get_viewport().scaling_3d_scale = [0.7, 0.85, 1.0][quality]
 	if ambience_player:
 		ambience_player.volume_db = -21.0 + linear_to_db(maxf(float(settings.ambience), 0.001))
+	if wind_player:
+		wind_player.volume_db = -28.0 + linear_to_db(maxf(float(settings.ambience), 0.001))
 	var master_idx := AudioServer.get_bus_index("Master")
 	if master_idx >= 0:
 		AudioServer.set_bus_volume_db(master_idx, linear_to_db(maxf(float(settings.master), 0.001)))
