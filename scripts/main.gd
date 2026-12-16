@@ -55,6 +55,7 @@ var grass_chunk_size := 16.0
 var grass_chunk_radius := 1
 var last_grass_center := Vector2i(99999, 99999)
 var whisper_timer := 13.0
+var safe_position_timer := 0.0
 
 func _ready() -> void:
 	_load_settings()
@@ -1081,7 +1082,9 @@ func _update_enemy(delta: float) -> void:
 		var to_target := target - enemy.global_position
 		to_target.y = 0.0
 		var distance := to_target.length()
-		if distance > 1.35:
+		if player_hidden and not distraction_active:
+			enemy_body.velocity = Vector3.ZERO
+		elif distance > 1.35:
 			var desired := to_target.normalized()
 			var space := get_world_3d().direct_space_state
 			var origin := enemy.global_position + Vector3.UP * 0.9
@@ -1175,6 +1178,12 @@ func _process(delta: float) -> void:
 		if distraction_time <= 0.0:
 			distraction_active = false
 	_update_enemy(delta)
+	# Move the soft checkpoint forward while the creature is far away.
+	safe_position_timer += delta
+	if safe_position_timer >= 2.0:
+		safe_position_timer = 0.0
+		if enemy and player.global_position.distance_to(enemy.global_position) > 13.0 and not player_hidden:
+			last_safe_position = player.global_position
 	if not elder_spoken and player.global_position.distance_to(Vector3(1,0,-9)) < 5.0:
 		elder_spoken = true
 		message_label.text = _translate_line("The old man places a small key in your hand. It is warm.")
@@ -1203,16 +1212,13 @@ func _on_fragment_found(body: Node3D) -> void:
 func _on_hide_zone_entered(body: Node3D) -> void:
 	if body == player:
 		inside_hide_zone = true
-		if crouch_button:
-			crouch_button.visible = true
+		player_hidden = player.crouched
 		message_label.text = _translate_line("The grass is high enough to hide you. Be still.")
 
 func _on_hide_zone_exited(body: Node3D) -> void:
 	if body == player:
 		inside_hide_zone = false
 		player_hidden = false
-		if crouch_button:
-			crouch_button.visible = false
 		message_label.text = _translate_line("You step out of the grass. It begins to follow again.")
 
 func _toggle_crouch() -> void:
