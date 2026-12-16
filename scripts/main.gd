@@ -325,6 +325,8 @@ func _build_world() -> void:
 	player.set_script(PlayerScript)
 	player.position = Vector3(0, 0.1, 5)
 	add_child(player)
+	# Keep the protagonist still on the title screen and during the opening shot.
+	player.set_physics_process(false)
 	_build_ambient_life()
 	# Populate the starting clearing while the title screen is visible.
 	_update_grass_streaming()
@@ -768,6 +770,8 @@ func _start_game() -> void:
 	message_label.text = ""
 	message_label.modulate.a = 1.0
 	intro_active = false
+	player.joystick = Vector2.ZERO
+	player.set_physics_process(true)
 	hint_label.visible = true
 	distract_button.visible = true
 
