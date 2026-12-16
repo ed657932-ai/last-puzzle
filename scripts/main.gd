@@ -424,6 +424,8 @@ func _build_ui() -> void:
 
 	var hud := Control.new()
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Layout-only layer: do not swallow taps meant for the title menu.
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	menu_layer.add_child(hud)
 	message_label = Label.new()
 	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
