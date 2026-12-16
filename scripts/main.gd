@@ -67,6 +67,23 @@ func _ready() -> void:
 	_build_world()
 	_build_ui()
 	_show_menu()
+	# Re-assert the active camera after every scene node has entered the tree.
+	call_deferred("_ensure_startup_camera")
+
+func _ensure_startup_camera() -> void:
+	if player != null and is_instance_valid(player) and player.camera != null and is_instance_valid(player.camera):
+		player.camera.enabled = true
+		player.camera.make_current()
+		player.camera.near = 0.05
+		player.camera.far = 180.0
+		return
+	# Emergency fallback: a visible camera is better than a silent black screen.
+	var fallback := Camera3D.new()
+	fallback.name = "StartupFallbackCamera"
+	fallback.position = Vector3(0, 3.2, 10.0)
+	fallback.look_at(Vector3(0, 1.0, -8.0), Vector3.UP)
+	fallback.current = true
+	add_child(fallback)
 
 func _setup_environment() -> void:
 	var world_env := WorldEnvironment.new()
