@@ -6,6 +6,7 @@ var message_label: Label
 var menu_layer: CanvasLayer
 var menu_panel: Control
 var hint_label: Label
+var mobile_joystick: Control
 var fragment_collected := false
 var started := false
 var enemy: Node3D
@@ -426,19 +427,19 @@ func _build_ui() -> void:
 	hint_label.visible = false
 
 	# A translucent touch pad makes the left-side movement area obvious on phones.
-	var joystick_pad := Panel.new()
-	joystick_pad.name = "TouchMovePad"
-	joystick_pad.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	joystick_pad.position = Vector2(24, -166)
-	joystick_pad.size = Vector2(140, 140)
-	joystick_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mobile_joystick = Panel.new()
+	mobile_joystick.name = "TouchMovePad"
+	mobile_joystick.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	mobile_joystick.position = Vector2(24, -166)
+	mobile_joystick.size = Vector2(140, 140)
+	mobile_joystick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pad_style := StyleBoxFlat.new()
 	pad_style.bg_color = Color(0.035, 0.035, 0.035, 0.28)
 	pad_style.border_color = Color(0.82, 0.82, 0.82, 0.34)
 	pad_style.set_border_width_all(2)
 	pad_style.set_corner_radius_all(70)
-	joystick_pad.add_theme_stylebox_override("panel", pad_style)
-	hud.add_child(joystick_pad)
+	mobile_joystick.add_theme_stylebox_override("panel", pad_style)
+	hud.add_child(mobile_joystick)
 	var pad_center := Panel.new()
 	pad_center.position = Vector2(47, 47)
 	pad_center.size = Vector2(46, 46)
@@ -449,7 +450,7 @@ func _build_ui() -> void:
 	center_style.set_border_width_all(1)
 	center_style.set_corner_radius_all(23)
 	pad_center.add_theme_stylebox_override("panel", center_style)
-	joystick_pad.add_child(pad_center)
+	mobile_joystick.add_child(pad_center)
 	var pad_label := Label.new()
 	pad_label.text = "MOVE"
 	pad_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -457,8 +458,8 @@ func _build_ui() -> void:
 	pad_label.size = Vector2(140, 20)
 	pad_label.add_theme_font_size_override("font_size", 10)
 	pad_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.58))
-	joystick_pad.add_child(pad_label)
-	joystick_pad.visible = OS.has_feature("mobile")
+	mobile_joystick.add_child(pad_label)
+	mobile_joystick.visible = false
 
 	hide_button = Button.new()
 	hide_button.text = _ui("hide")
@@ -508,12 +509,14 @@ func _add_slider(parent: VBoxContainer, key: String, min_value: float, max_value
 	return slider
 
 func _show_menu() -> void:
+	mobile_joystick.visible = false
 	menu_layer.visible = true
 	menu_panel.visible = true
 	settings_panel.visible = false
 	get_tree().paused = false
 
 func _show_settings() -> void:
+	mobile_joystick.visible = false
 	settings_panel.visible = true
 	menu_panel.visible = false
 	if started:
@@ -521,6 +524,8 @@ func _show_settings() -> void:
 
 func _close_settings() -> void:
 	settings_panel.visible = false
+	if started:
+		mobile_joystick.visible = OS.has_feature("mobile")
 	if started:
 		menu_panel.visible = false
 		get_tree().paused = false
@@ -532,6 +537,7 @@ func _toggle_pause_menu() -> void:
 		return
 	if get_tree().paused:
 		get_tree().paused = false
+		mobile_joystick.visible = OS.has_feature("mobile")
 		menu_panel.visible = false
 		settings_panel.visible = false
 	else:
@@ -637,6 +643,7 @@ func _translate_line(source: String) -> String:
 
 func _start_game() -> void:
 	started = true
+	mobile_joystick.visible = OS.has_feature("mobile")
 	menu_panel.visible = false
 	settings_panel.visible = false
 	hint_label.visible = true
