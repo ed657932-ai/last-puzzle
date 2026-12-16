@@ -8,6 +8,7 @@ var menu_panel: Control
 var hint_label: Label
 var mobile_joystick: Control
 var mobile_joystick_knob: Control
+var intro_fade: ColorRect
 var intro_active := false
 var fragment_collected := false
 var started := false
@@ -435,6 +436,14 @@ func _build_ui() -> void:
 	message_label.position = Vector2(-280, -110)
 	message_label.size = Vector2(560, 50)
 	hud.add_child(message_label)
+	intro_fade = ColorRect.new()
+	intro_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	intro_fade.color = Color(0, 0, 0, 1)
+	intro_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	intro_fade.visible = false
+	intro_fade.z_index = 4
+	hud.add_child(intro_fade)
+	message_label.z_index = 5
 	hint_label = Label.new()
 	hint_label.text = _ui("move_hint")
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -674,8 +683,12 @@ func _start_game() -> void:
 	distract_button.visible = false
 	if not OS.has_feature("mobile"):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	intro_fade.visible = true
+	intro_fade.color.a = 1.0
 	message_label.modulate.a = 0.0
 	message_label.text = _translate_line("There is no sky here. Only a place you have forgotten.")
+	var fade_in := create_tween()
+	fade_in.tween_property(intro_fade, "color:a", 0.0, 2.6)
 	var intro_tween := create_tween()
 	intro_tween.tween_property(message_label, "modulate:a", 1.0, 1.4)
 	await intro_tween.finished
@@ -685,6 +698,7 @@ func _start_game() -> void:
 	var fade := create_tween()
 	fade.tween_property(message_label, "modulate:a", 0.0, 1.5)
 	await fade.finished
+	intro_fade.visible = false
 	message_label.text = ""
 	message_label.modulate.a = 1.0
 	intro_active = false
@@ -852,6 +866,9 @@ func _process(delta: float) -> void:
 	if mobile_joystick_knob and player:
 		mobile_joystick_knob.position = Vector2(47, 47) + player.joystick * 34.0
 	if not started:
+		if player and player.camera_pivot:
+			var menu_time := float(Time.get_ticks_msec()) * 0.001
+			player.camera_pivot.rotation.y = sin(menu_time * 0.18) * 0.055
 		return
 	_process_ambient_life(delta)
 	if distraction_active:
