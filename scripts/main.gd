@@ -569,36 +569,34 @@ func _apply_settings() -> void:
 		player.invert_look = bool(settings.invert_y)
 
 func _translate_line(source: String) -> String:
-	var lang := int(settings.language)
-	if lang == 2:
-		return source
+	var lang := clampi(int(settings.language), 0, 5)
 	var translations := {
-		"There is no sky here. Only a place you have forgotten.": ["Тут немає неба. Є лише місце, яке ти забув.", "Nie ma tu nieba. Jest tylko miejsce, o którym zapomniałeś."],
-		"A piece of something. It feels familiar. The house is waiting.": ["Уламок чогось. Він здається знайомим. Будинок чекає.", "Fragment czegoś. Wydaje się znajomy. Dom czeka."],
-		"A voice, somewhere in the grass: “...cry...”": ["Голос десь у траві: «...cry...»", "Głos gdzieś w trawie: „...cry...”"],
-		"The grass is high enough to hide you. Be still.": ["Трава достатньо висока, щоб сховати тебе. Не рухайся.", "Trawa jest dość wysoka, by cię ukryć. Nie ruszaj się."],
-		"You step out of the grass. It begins to follow again.": ["Ти виходиш із трави. Воно знову починає йти за тобою.", "Wychodzisz z trawy. To znów zaczyna za tobą podążać."],
-		"You hold your breath. The footsteps pass nearby.": ["Ти затримуєш подих. Кроки проходять зовсім поруч.", "Wstrzymujesz oddech. Kroki przechodzą tuż obok."],
-		"You move again. The thing turns toward you.": ["Ти знову рухаєшся. Істота повертається до тебе.", "Znów się poruszasz. Stworzenie odwraca się w twoją stronę."],
-		"A stone cuts through the silence. Something follows the sound.": ["Камінь розтинає тишу. Щось іде на цей звук.", "Kamień przecina ciszę. Coś podąża za dźwiękiem."],
-		"The key turns, though there is no lock. The world remembers you.": ["Ключ повертається, хоча замка немає. Світ тебе пам'ятає.", "Klucz obraca się, choć nie ma zamka. Świat cię pamięta."],
-		"CHAPTER II — THE GARDEN OF ECHOES\nThree memories are missing. Find what the stones remember.": ["РОЗДІЛ II — САД ВІДЛУНЬ\nБракує трьох спогадів. Знайди те, що пам'ятають камені.", "ROZDZIAŁ II — OGRÓD ECH\nBrakuje trzech wspomnień. Znajdź to, co pamiętają kamienie."],
-		"A cold hand touches your shoulder. The place folds shut.": ["Холодна рука торкається твого плеча. Простір згортається.", "Zimna dłoń dotyka twojego ramienia. Przestrzeń się zamyka."],
-		"You are still here. It has gone back into the fog.": ["Ти все ще тут. Воно повернулося в туман.", "Nadal tu jesteś. To wróciło we mgłę."],
-		"The old man places a small key in your hand. It is warm.": ["Старий кладе тобі в долоню маленький ключ. Він теплий.", "Starzec wkłada ci do dłoni mały klucz. Jest ciepły."],
-		"“You don't remember anything?”": ["«Ти нічого не пам'ятаєш?»", "„Nic nie pamiętasz?”"],
-		"“Then find the door that has no handle.”": ["«Тоді знайди двері без ручки».", "„Więc znajdź drzwi bez klamki.”"],
-		"The door is only a dark outline. Something is still missing.": ["Двері — лише темний контур. Чогось іще бракує.", "Drzwi są tylko ciemnym zarysem. Czegoś jeszcze brakuje."],
-		"An echo: a porch light in a room that no longer exists.": ["Відлуння: світло на ґанку кімнати, якої більше немає.", "Echo: światło na werandzie pokoju, który już nie istnieje."],
-		"An echo: someone laughing behind a closed door.": ["Відлуння: хтось сміється за зачиненими дверима.", "Echo: ktoś śmieje się za zamkniętymi drzwiami."],
-		"An echo: your own voice, asking to be let out.": ["Відлуння: твій власний голос просить випустити його.", "Echo: twój własny głos prosi, by go wypuścić."],
-		"The three echoes fit together. The garden has been waiting for this sound.": ["Три відлуння склалися докупи. Сад чекав на цей звук.", "Trzy echa połączyły się. Ogród czekał na ten dźwięk."],
-		"The far doorway is open. Do not look back.": ["Далекі двері відчинені. Не озирайся.", "Odległe drzwi są otwarte. Nie oglądaj się."],
-		"The doorway has no voice yet. Three echoes are missing.": ["У дверей ще немає голосу. Бракує трьох відлунь.", "Przejście wciąż milczy. Brakuje trzech ech."],
-		"Beyond the doorway, the grass is growing upside down. Your journey continues.": ["За дверима трава росте догори корінням. Твоя подорож триває.", "Za drzwiami trawa rośnie do góry korzeniami. Twoja podróż trwa."]
+		"There is no sky here. Only a place you have forgotten.": ["Тут немає неба. Є лише місце, яке ти забув.","Nie ma tu nieba. Jest tylko miejsce, o którym zapomniałeś.","There is no sky here. Only a place you have forgotten.","Здесь нет неба. Есть только место, которое ты забыл.","这里没有天空。只有一个你已经遗忘的地方。","ここには空がない。あるのは、君が忘れてしまった場所だけ。"],
+		"A piece of something. It feels familiar. The house is waiting.": ["Уламок чогось. Він здається знайомим. Будинок чекає.","Fragment czegoś. Wydaje się znajomy. Dom czeka.","A piece of something. It feels familiar. The house is waiting.","Часть чего-то. Она кажется знакомой. Дом ждёт.","某个东西的碎片。感觉似曾相识。那栋房子正在等待。","何かのかけら。どこか懐かしい。あの家が待っている。"],
+		"A voice, somewhere in the grass: “...cry...”": ["Голос десь у траві: «...cry...»","Głos gdzieś w trawie: „...cry...”","A voice, somewhere in the grass: “...cry...”","Голос где-то в траве: «...cry...»","草丛深处传来一个声音：「……cry……」","草むらのどこかから声がする。「……cry……」"],
+		"The grass is high enough to hide you. Be still.": ["Трава достатньо висока, щоб сховати тебе. Не рухайся.","Trawa jest dość wysoka, by cię ukryć. Nie ruszaj się.","The grass is high enough to hide you. Be still.","Трава достаточно высокая, чтобы скрыть тебя. Не двигайся.","草足够高，可以藏住你。不要动。","草は身を隠すのに十分な高さだ。じっとして。"],
+		"You step out of the grass. It begins to follow again.": ["Ти виходиш із трави. Воно знову починає йти за тобою.","Wychodzisz z trawy. To znów zaczyna za tobą podążać.","You step out of the grass. It begins to follow again.","Ты выходишь из травы. Оно снова начинает следовать за тобой.","你走出草丛。它又开始跟着你。","草むらから出ると、それはまた君を追い始める。"],
+		"You hold your breath. The footsteps pass nearby.": ["Ти затримуєш подих. Кроки проходять зовсім поруч.","Wstrzymujesz oddech. Kroki przechodzą tuż obok.","You hold your breath. The footsteps pass nearby.","Ты затаил дыхание. Шаги проходят совсем рядом.","你屏住呼吸。脚步声从附近经过。","息を止める。足音がすぐそばを通り過ぎる。"],
+		"You move again. The thing turns toward you.": ["Ти знову рухаєшся. Істота повертається до тебе.","Znów się poruszasz. Stworzenie odwraca się w twoją stronę.","You move again. The thing turns toward you.","Ты снова двигаешься. Существо поворачивается к тебе.","你再次移动。那个东西转向了你。","再び動くと、それはこちらを向く。"],
+		"A stone cuts through the silence. Something follows the sound.": ["Камінь розтинає тишу. Щось іде на цей звук.","Kamień przecina ciszę. Coś podąża za dźwiękiem.","A stone cuts through the silence. Something follows the sound.","Камень разрезает тишину. Что-то идёт на звук.","一块石头打破寂静。有什么东西循声而来。","石が静寂を破る。何かがその音を追ってくる。"],
+		"The key turns, though there is no lock. The world remembers you.": ["Ключ повертається, хоча замка немає. Світ тебе пам'ятає.","Klucz obraca się, choć nie ma zamka. Świat cię pamięta.","The key turns, though there is no lock. The world remembers you.","Ключ поворачивается, хотя замка нет. Мир помнит тебя.","钥匙转动了，尽管这里没有锁。这个世界还记得你。","鍵が回る。鍵穴などないのに。この世界は君を覚えている。"],
+		"CHAPTER II — THE GARDEN OF ECHOES\nThree memories are missing. Find what the stones remember.": ["РОЗДІЛ II — САД ВІДЛУНЬ\nБракує трьох спогадів. Знайди те, що пам'ятають камені.","ROZDZIAŁ II — OGRÓD ECH\nBrakuje trzech wspomnień. Znajdź to, co pamiętają kamienie.","CHAPTER II — THE GARDEN OF ECHOES\nThree memories are missing. Find what the stones remember.","ГЛАВА II — САД ЭХА\nНе хватает трёх воспоминаний. Узнай, что помнят камни.","第二章——回声花园\n缺失了三段记忆。寻找石头所记得的东西。","第2章 — こだまの庭\n三つの記憶が失われている。石が覚えているものを探せ。"],
+		"A cold hand touches your shoulder. The place folds shut.": ["Холодна рука торкається твого плеча. Простір згортається.","Zimna dłoń dotyka twojego ramienia. Przestrzeń się zamyka.","A cold hand touches your shoulder. The place folds shut.","Холодная рука касается твоего плеча. Пространство складывается.","一只冰冷的手碰了碰你的肩膀。空间合拢了。","冷たい手が肩に触れる。空間が閉じていく。"],
+		"You are still here. It has gone back into the fog.": ["Ти все ще тут. Воно повернулося в туман.","Nadal tu jesteś. To wróciło we mgłę.","You are still here. It has gone back into the fog.","Ты всё ещё здесь. Оно вернулось в туман.","你还在这里。它已经退回雾中。","まだここにいる。それは霧の中へ戻っていった。"],
+		"The old man places a small key in your hand. It is warm.": ["Старий кладе тобі в долоню маленький ключ. Він теплий.","Starzec wkłada ci do dłoni mały klucz. Jest ciepły.","The old man places a small key in your hand. It is warm.","Старик кладёт тебе в ладонь маленький ключ. Он тёплый.","老人把一把小钥匙放进你手中。它是温热的。","老人が小さな鍵を手のひらに置く。温かい。"],
+		"“You don't remember anything?”": ["«Ти нічого не пам'ятаєш?»","„Nic nie pamiętasz?”","“You don't remember anything?”","«Ты ничего не помнишь?»","「你什么都不记得了吗？」","「何も覚えていないのか？」"],
+		"“Then find the door that has no handle.”": ["«Тоді знайди двері без ручки».","„Więc znajdź drzwi bez klamki.”","“Then find the door that has no handle.”","«Тогда найди дверь без ручки».","「那就去找一扇没有把手的门。」","「それなら取っ手のない扉を探すんだ。」"],
+		"The door is only a dark outline. Something is still missing.": ["Двері — лише темний контур. Чогось іще бракує.","Drzwi są tylko ciemnym zarysem. Czegoś jeszcze brakuje.","The door is only a dark outline. Something is still missing.","Дверь — лишь тёмный контур. Чего-то всё ещё не хватает.","那扇门只是一道黑色轮廓。还缺少什么。","扉は暗い輪郭にすぎない。まだ何かが足りない。"],
+		"An echo: a porch light in a room that no longer exists.": ["Відлуння: світло на ґанку кімнати, якої більше немає.","Echo: światło na werandzie pokoju, który już nie istnieje.","An echo: a porch light in a room that no longer exists.","Эхо: свет на крыльце комнаты, которой больше нет.","回声：一间早已不存在的房间里，门廊上的灯光。","こだま：もう存在しない部屋の、玄関灯。"],
+		"An echo: someone laughing behind a closed door.": ["Відлуння: хтось сміється за зачиненими дверима.","Echo: ktoś śmieje się za zamkniętymi drzwiami.","An echo: someone laughing behind a closed door.","Эхо: кто-то смеётся за закрытой дверью.","回声：有人在紧闭的门后笑着。","こだま：閉ざされた扉の向こうで誰かが笑っている。"],
+		"An echo: your own voice, asking to be let out.": ["Відлуння: твій власний голос просить випустити його.","Echo: twój własny głos prosi, by go wypuścić.","An echo: your own voice, asking to be let out.","Эхо: твой собственный голос просит выпустить его.","回声：你自己的声音，正在请求别人放你出去。","こだま：外へ出してほしいと訴える、自分自身の声。"],
+		"The three echoes fit together. The garden has been waiting for this sound.": ["Три відлуння склалися докупи. Сад чекав на цей звук.","Trzy echa połączyły się. Ogród czekał na ten dźwięk.","The three echoes fit together. The garden has been waiting for this sound.","Три эха соединились. Сад ждал этого звука.","三段回声合在了一起。花园一直在等待这个声音。","三つのこだまが重なった。庭はこの音を待っていた。"],
+		"The far doorway is open. Do not look back.": ["Далекі двері відчинені. Не озирайся.","Odległe drzwi są otwarte. Nie oglądaj się.","The far doorway is open. Do not look back.","Дальняя дверь открыта. Не оглядывайся.","远处的门已经打开。不要回头。","遠くの扉が開いた。振り返るな。"],
+		"The doorway has no voice yet. Three echoes are missing.": ["У дверей ще немає голосу. Бракує трьох відлунь.","Przejście wciąż milczy. Brakuje trzech ech.","The doorway has no voice yet. Three echoes are missing.","У прохода пока нет голоса. Не хватает трёх эхо.","门仍然沉默。还缺少三段回声。","その扉はまだ声を持たない。三つのこだまが足りない。"],
+		"Beyond the doorway, the grass is growing upside down. Your journey continues.": ["За дверима трава росте догори корінням. Твоя подорож триває.","Za drzwiami trawa rośnie do góry korzeniami. Twoja podróż trwa.","Beyond the doorway, the grass is growing upside down. Your journey continues.","За дверью трава растёт корнями вверх. Твоё путешествие продолжается.","门的另一边，草正倒着生长。你的旅程还在继续。","扉の向こうでは、草が逆さまに生えている。旅は続く。"]
 	}
 	if translations.has(source):
-		return translations[source][0 if lang == 0 else 1]
+		return translations[source][lang]
 	return source
 
 func _start_game() -> void:
