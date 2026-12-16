@@ -11,6 +11,7 @@ var move_touch := -1
 var touch_origins := {}
 var camera: Camera3D
 var pitch := 0.0
+var invert_look := false
 
 func _ready() -> void:
 	var collision := CollisionShape3D.new()
@@ -56,7 +57,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _rotate_view(delta: Vector2) -> void:
 	rotate_y(-delta.x)
-	pitch = clampf(pitch - delta.y, -1.35, 1.35)
+	var vertical_delta := delta.y if invert_look else -delta.y
+	pitch = clampf(pitch + vertical_delta, -1.35, 1.35)
 	camera.rotation.x = pitch
 
 func _physics_process(delta: float) -> void:
