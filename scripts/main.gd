@@ -563,6 +563,10 @@ func _add_slider(parent: VBoxContainer, key: String, min_value: float, max_value
 	parent.add_child(row)
 	return slider
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE and started:
+		_toggle_pause_menu()
+
 func _show_menu() -> void:
 	mobile_joystick.visible = false
 	menu_layer.visible = true
