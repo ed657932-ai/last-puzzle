@@ -19,6 +19,7 @@ var right_arm: Node3D
 var left_leg: Node3D
 var right_leg: Node3D
 var walk_clock := 0.0
+var idle_clock := 0.0
 
 func _ready() -> void:
 	var collision := CollisionShape3D.new()
@@ -177,15 +178,18 @@ func _process(delta: float) -> void:
 	var moving := Vector2(velocity.x, velocity.z).length() > 0.12
 	if moving:
 		walk_clock += delta * 8.5
+		idle_clock = 0.0
 	else:
 		walk_clock = move_toward(walk_clock, 0.0, delta * 5.0)
+		idle_clock += delta
 	var swing := sin(walk_clock) * (0.48 if moving else 0.0)
 	if left_arm:
 		left_arm.rotation.x = swing
 		right_arm.rotation.x = -swing
 		left_leg.rotation.x = -swing * 0.72
 		right_leg.rotation.x = swing * 0.72
-		visual.position.y = absf(sin(walk_clock)) * 0.025 if moving else 0.0
+		visual.position.y = absf(sin(walk_clock)) * 0.025 if moving else sin(idle_clock * 1.15) * 0.012
+		visual.rotation.z = sin(idle_clock * 0.72) * 0.012 if not moving else 0.0
 
 func _physics_process(delta: float) -> void:
 	var input := joystick
