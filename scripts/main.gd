@@ -190,9 +190,26 @@ func _build_ambience() -> void:
 	add_child(wind_player)
 
 func _add_grass(parent: Node3D, count: int, center: Vector3, spread: Vector2, height_min: float, height_max: float, width: float, material: Material) -> void:
-	# One MultiMesh batches hundreds of blades into a single draw call.
-	var blade_mesh := BoxMesh.new()
-	blade_mesh.size = Vector3(width, 0.7, width)
+	# A pair of tapered triangular leaves, crossed at 90 degrees; never square pipe-like boxes.
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for angle in [0.0, PI * 0.5]:
+		var rot := Basis(Vector3.UP, angle)
+		var a := rot * Vector3(-width * 0.5, 0.0, 0.0)
+		var b := rot * Vector3(width * 0.5, 0.0, 0.0)
+		var tip := rot * Vector3(0.0, 0.7, 0.0)
+		var bend := rot * Vector3(width * 0.12, 0.38, width * 0.06)
+		surface.add_vertex(a)
+		surface.add_vertex(b)
+		surface.add_vertex(bend)
+		surface.add_vertex(bend)
+		surface.add_vertex(b)
+		surface.add_vertex(tip)
+		surface.add_vertex(b)
+		surface.add_vertex(a)
+		surface.add_vertex(tip)
+	surface.generate_normals()
+	var blade_mesh := surface.commit()
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.mesh = blade_mesh
