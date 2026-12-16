@@ -13,6 +13,7 @@ var intro_active := false
 var fragment_collected := false
 var started := false
 var enemy: Node3D
+var elder_figure: Node3D
 var elder_spoken := false
 var inside_hide_zone := false
 var player_hidden := false
@@ -249,7 +250,26 @@ func _build_world() -> void:
 	var dark := _mat(Color(0.16, 0.16, 0.16), 1.0, _noise_texture(0.08))
 	var wall := _mat(Color(0.58, 0.58, 0.58), 1.0, _noise_texture(0.035))
 	var roof := _mat(Color(0.25, 0.25, 0.25), 1.0, _noise_texture(0.07))
-	var grass_mat := _mat(Color(0.72, 0.72, 0.72), 1.0, _noise_texture(0.12))
+	var grass_shader := Shader.new()
+	grass_shader.code = """
+shader_type spatial;
+render_mode cull_disabled;
+uniform vec3 blade_tone : source_color = vec3(0.68, 0.68, 0.68);
+void vertex() {
+	float sway = sin(TIME * 0.72 + MODEL_MATRIX[3].x * 0.17 + MODEL_MATRIX[3].z * 0.13 + VERTEX.y * 2.4);
+	VERTEX.x += sway * 0.075 * VERTEX.y;
+	VERTEX.z += cos(TIME * 0.51 + MODEL_MATRIX[3].z * 0.11) * 0.035 * VERTEX.y;
+}
+void fragment() {
+	float grain = fract(sin(dot(UV * 180.0, vec2(12.9898, 78.233))) * 43758.5453);
+	ALBEDO = blade_tone * (0.88 + grain * 0.12);
+	ROUGHNESS = 0.96;
+}
+"""
+	var grass_shader_material := ShaderMaterial.new()
+	grass_shader_material.shader = grass_shader
+	grass_shader_material.set_shader_parameter("blade_tone", Color(0.68, 0.68, 0.68))
+	var grass_mat: Material = grass_shader_material
 	_box(self, Vector3(180, 1, 180), Vector3(0, -0.55, 0), ground, true)
 	# A pale, uneven-looking field of knee-high grass, batched for mobile GPUs.
 	grass_material = grass_mat
@@ -258,9 +278,14 @@ func _build_world() -> void:
 	var house := Node3D.new()
 	house.position = Vector3(0, 0, -13)
 	add_child(house)
-	_box(house, Vector3(7, 3.4, 6), Vector3(0, 1.7, 0), wall, true)
+	# Broken cottage walls frame a real, walk-through doorway instead of a solid cube.
+	_box(house, Vector3(7, 3.4, 0.24), Vector3(0, 1.7, -2.88), wall, true)
+	_box(house, Vector3(0.24, 3.4, 5.8), Vector3(-3.38, 1.7, 0), wall, true)
+	_box(house, Vector3(0.24, 3.4, 5.8), Vector3(3.38, 1.7, 0), wall, true)
+	_box(house, Vector3(2.85, 1.2, 0.24), Vector3(-2.075, 2.8, 2.88), wall, true)
+	_box(house, Vector3(2.85, 1.2, 0.24), Vector3(2.075, 2.8, 2.88), wall, true)
 	_box(house, Vector3(7.8, 0.35, 6.8), Vector3(0, 3.55, 0), roof)
-	_box(house, Vector3(1.2, 2.2, 0.18), Vector3(0, 1.1, 3.08), dark)
+	_box(house, Vector3(1.2, 0.18, 0.18), Vector3(0, 2.2, 3.08), dark)
 	_box(house, Vector3(2.5, 0.18, 2), Vector3(0, 0.9, 4.1), roof, true)
 	var porch_light := OmniLight3D.new()
 	porch_light.position = Vector3(0, 3.2, 3.7)
@@ -268,9 +293,10 @@ func _build_world() -> void:
 	porch_light.light_energy = 1.7
 	porch_light.omni_range = 8
 	house.add_child(porch_light)
-	var elder := _make_figure(Color(0.30, 0.30, 0.30))
-	elder.position = Vector3(1.0, 0, 4.0)
-	house.add_child(elder)
+	elder_figure = _make_figure(Color(0.30, 0.30, 0.30))
+	elder_figure.position = Vector3(1.0, 0, 4.0)
+	elder_figure.set_meta("idle_phase", randf_range(0.0, TAU))
+	house.add_child(elder_figure)
 	# Sparse lamps fade into the fog.
 	for p in [Vector3(-8,0,-4), Vector3(11,0,-24), Vector3(-15,0,-30), Vector3(18,0,9)]:
 		_box(self, Vector3(0.12, 4.5, 0.12), p + Vector3(0,2.25,0), dark)
@@ -1054,6 +1080,10 @@ func _update_enemy(delta: float) -> void:
 
 func _process_ambient_life(delta: float) -> void:
 	var now := float(Time.get_ticks_msec()) * 0.001
+	if elder_figure:
+		var elder_phase := float(elder_figure.get_meta("idle_phase"))
+		elder_figure.rotation.y = sin(now * 0.22 + elder_phase) * 0.045
+		elder_figure.position.y = sin(now * 0.8 + elder_phase) * 0.012
 	var player_moving := player != null and player.velocity.length() > 0.65
 	for i in range(skitterers.size()):
 		var creature := skitterers[i]
