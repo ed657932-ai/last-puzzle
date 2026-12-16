@@ -7,6 +7,7 @@ var menu_layer: CanvasLayer
 var menu_panel: Control
 var hint_label: Label
 var mobile_joystick: Control
+var mobile_joystick_knob: Control
 var intro_active := false
 var fragment_collected := false
 var started := false
@@ -458,17 +459,17 @@ func _build_ui() -> void:
 	pad_style.set_corner_radius_all(70)
 	mobile_joystick.add_theme_stylebox_override("panel", pad_style)
 	hud.add_child(mobile_joystick)
-	var pad_center := Panel.new()
-	pad_center.position = Vector2(47, 47)
-	pad_center.size = Vector2(46, 46)
-	pad_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mobile_joystick_knob = Panel.new()
+	mobile_joystick_knob.position = Vector2(47, 47)
+	mobile_joystick_knob.size = Vector2(46, 46)
+	mobile_joystick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var center_style := StyleBoxFlat.new()
 	center_style.bg_color = Color(0.75, 0.75, 0.75, 0.18)
 	center_style.border_color = Color(0.92, 0.92, 0.92, 0.48)
 	center_style.set_border_width_all(1)
 	center_style.set_corner_radius_all(23)
-	pad_center.add_theme_stylebox_override("panel", center_style)
-	mobile_joystick.add_child(pad_center)
+	mobile_joystick_knob.add_theme_stylebox_override("panel", center_style)
+	mobile_joystick.add_child(mobile_joystick_knob)
 	var pad_label := Label.new()
 	pad_label.text = "MOVE"
 	pad_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -848,6 +849,8 @@ func _process(delta: float) -> void:
 		return
 	# Keep the nearby world streamed even behind the title screen.
 	_update_grass_streaming()
+	if mobile_joystick_knob and player:
+		mobile_joystick_knob.position = Vector2(47, 47) + player.joystick * 34.0
 	if not started:
 		return
 	_process_ambient_life(delta)
