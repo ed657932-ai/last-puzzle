@@ -424,6 +424,42 @@ func _build_ui() -> void:
 	hint_label.add_theme_font_size_override("font_size", 14)
 	hud.add_child(hint_label)
 	hint_label.visible = false
+
+	# A translucent touch pad makes the left-side movement area obvious on phones.
+	var joystick_pad := Panel.new()
+	joystick_pad.name = "TouchMovePad"
+	joystick_pad.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	joystick_pad.position = Vector2(24, -166)
+	joystick_pad.size = Vector2(140, 140)
+	joystick_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pad_style := StyleBoxFlat.new()
+	pad_style.bg_color = Color(0.035, 0.035, 0.035, 0.28)
+	pad_style.border_color = Color(0.82, 0.82, 0.82, 0.34)
+	pad_style.set_border_width_all(2)
+	pad_style.set_corner_radius_all(70)
+	joystick_pad.add_theme_stylebox_override("panel", pad_style)
+	hud.add_child(joystick_pad)
+	var pad_center := Panel.new()
+	pad_center.position = Vector2(47, 47)
+	pad_center.size = Vector2(46, 46)
+	pad_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var center_style := StyleBoxFlat.new()
+	center_style.bg_color = Color(0.75, 0.75, 0.75, 0.18)
+	center_style.border_color = Color(0.92, 0.92, 0.92, 0.48)
+	center_style.set_border_width_all(1)
+	center_style.set_corner_radius_all(23)
+	pad_center.add_theme_stylebox_override("panel", center_style)
+	joystick_pad.add_child(pad_center)
+	var pad_label := Label.new()
+	pad_label.text = "MOVE"
+	pad_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pad_label.position = Vector2(0, 112)
+	pad_label.size = Vector2(140, 20)
+	pad_label.add_theme_font_size_override("font_size", 10)
+	pad_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.58))
+	joystick_pad.add_child(pad_label)
+	joystick_pad.visible = OS.has_feature("mobile")
+
 	hide_button = Button.new()
 	hide_button.text = _ui("hide")
 	hide_button.position = Vector2(22, -142)
