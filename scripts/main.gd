@@ -2,6 +2,7 @@ extends Node3D
 
 const PlayerScript = preload("res://scripts/player.gd")
 var player: CharacterBody3D
+var menu_camera: Camera3D
 var message_label: Label
 var menu_layer: CanvasLayer
 var menu_panel: Control
@@ -71,19 +72,22 @@ func _ready() -> void:
 	call_deferred("_ensure_startup_camera")
 
 func _ensure_startup_camera() -> void:
+	# Use a dedicated, simple camera for the title screen. This avoids relying on
+	# SpringArm collision setup before the first Android frame has been rendered.
+	if menu_camera == null or not is_instance_valid(menu_camera):
+		menu_camera = Camera3D.new()
+		menu_camera.name = "TitleCamera"
+		menu_camera.position = Vector3(4.2, 3.0, 9.0)
+		add_child(menu_camera)
+		menu_camera.look_at(Vector3(0.0, 1.25, -11.5), Vector3.UP)
+	menu_camera.near = 0.05
+	menu_camera.far = 180.0
+	menu_camera.make_current()
 	if player != null and is_instance_valid(player) and player.camera != null and is_instance_valid(player.camera):
 		player.camera.enabled = true
-		player.camera.make_current()
 		player.camera.near = 0.05
 		player.camera.far = 180.0
-		return
-	# Emergency fallback: a visible camera is better than a silent black screen.
-	var fallback := Camera3D.new()
-	fallback.name = "StartupFallbackCamera"
-	fallback.position = Vector3(0, 3.2, 10.0)
-	fallback.look_at(Vector3(0, 1.0, -8.0), Vector3.UP)
-	fallback.current = true
-	add_child(fallback)
+		player.camera.current = false
 
 func _setup_environment() -> void:
 	var world_env := WorldEnvironment.new()
@@ -796,8 +800,10 @@ func _show_menu() -> void:
 	if intro_fade:
 		intro_fade.visible = false
 		intro_fade.color = Color(0, 0, 0, 0)
-	if player and player.camera:
-		player.camera.current = true
+	if menu_camera and is_instance_valid(menu_camera):
+		menu_camera.make_current()
+	elif player and player.camera:
+		player.camera.make_current()
 	menu_layer.layer = 10
 	menu_layer.visible = true
 	mobile_joystick.visible = false
@@ -974,8 +980,8 @@ func _start_game() -> void:
 	if intro_fade:
 		intro_fade.visible = true
 		intro_fade.color = Color(0, 0, 0, 1)
-	if player and player.camera:
-		player.camera.current = true
+	if menu_camera and is_instance_valid(menu_camera):
+		menu_camera.make_current()
 	if started:
 		return
 	started = true
@@ -1005,6 +1011,11 @@ func _start_game() -> void:
 	var fade := create_tween()
 	fade.tween_property(message_label, "modulate:a", 0.0, 1.5)
 	await fade.finished
+	# Hand over from the stable title camera only after the opening fade.
+	if player and player.camera:
+		player.camera.make_current()
+	if menu_camera and is_instance_valid(menu_camera):
+		menu_camera.current = false
 	intro_fade.visible = false
 	message_label.text = ""
 	message_label.modulate.a = 1.0
