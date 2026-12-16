@@ -25,6 +25,7 @@ var creature_cooldown := false
 
 func _ready() -> void:
 	_setup_environment()
+	_build_ambience()
 	_build_world()
 	_build_ui()
 	_show_menu()
@@ -54,14 +55,73 @@ func _setup_environment() -> void:
 	moon.rotation_degrees = Vector3(-48, -28, 0)
 	moon.light_color = Color(0.72, 0.72, 0.72)
 	moon.light_energy = 0.38
-	moon.shadow_enabled = true
+	moon.shadow_enabled = false
 	add_child(moon)
 
-func _mat(color: Color, roughness := 1.0) -> StandardMaterial3D:
+func _mat(color: Color, roughness := 1.0, texture: Texture2D = null) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
 	m.roughness = roughness
+	if texture != null:
+		m.albedo_texture = texture
 	return m
+
+func _noise_texture(frequency: float, contrast: float = 1.0) -> NoiseTexture2D:
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	noise.frequency = frequency
+	noise.fractal_octaves = 3
+	var texture := NoiseTexture2D.new()
+	texture.width = 128
+	texture.height = 128
+	texture.seamless = true
+	texture.noise = noise
+	return texture
+
+func _build_ambience() -> void:
+	# A quiet, synthesized low drone: generated at runtime, so the APK stays small.
+	var rate := 11025
+	var seconds := 6
+	var count := rate * seconds
+	var wave := AudioStreamWAV.new()
+	wave.format = AudioStreamWAV.FORMAT_16_BITS
+	wave.mix_rate = rate
+	wave.stereo = false
+	wave.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wave.loop_begin = 0
+	wave.loop_end = count
+	var bytes := PackedByteArray()
+	bytes.resize(count * 2)
+	for i in range(count):
+		var t := float(i) / float(rate)
+		var swell := 0.65 + 0.35 * sin(TAU * t / float(seconds))
+		var sample := (sin(TAU * 47.0 * t) * 0.55 + sin(TAU * 52.5 * t) * 0.25 + sin(TAU * 91.0 * t) * 0.08) * swell
+		bytes.encode_s16(i * 2, int(sample * 2600.0))
+	wave.data = bytes
+	var ambience := AudioStreamPlayer.new()
+	ambience.stream = wave
+	ambience.volume_db = -21.0
+	ambience.autoplay = true
+	add_child(ambience)
+
+func _add_grass(parent: Node3D, count: int, center: Vector3, spread: Vector2, height_min: float, height_max: float, width: float, material: Material) -> void:
+	# One MultiMesh batches hundreds of blades into a single draw call.
+	var blade_mesh := BoxMesh.new()
+	blade_mesh.size = Vector3(width, 0.7, width)
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = blade_mesh
+	batch.instance_count = count
+	for i in range(count):
+		var h := randf_range(height_min, height_max)
+		var tilt := randf_range(-0.22, 0.22)
+		var basis := Basis().rotated(Vector3.FORWARD, tilt).scaled(Vector3(1.0, h / 0.7, 1.0))
+		var position := center + Vector3(randf_range(-spread.x, spread.x), h * 0.5, randf_range(-spread.y, spread.y))
+		batch.set_instance_transform(i, Transform3D(basis, position))
+	var instance := MultiMeshInstance3D.new()
+	instance.multimesh = batch
+	instance.material_override = material
+	parent.add_child(instance)
 
 func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, collision := false) -> MeshInstance3D:
 	var mesh := MeshInstance3D.new()
@@ -83,20 +143,14 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, colli
 	return mesh
 
 func _build_world() -> void:
-	var ground := _mat(Color(0.48, 0.48, 0.48))
-	var dark := _mat(Color(0.16, 0.16, 0.16))
-	var wall := _mat(Color(0.58, 0.58, 0.58))
-	var roof := _mat(Color(0.25, 0.25, 0.25))
-	var grass_mat := _mat(Color(0.62, 0.62, 0.62))
+	var ground := _mat(Color(0.48, 0.48, 0.48), 1.0, _noise_texture(0.055))
+	var dark := _mat(Color(0.16, 0.16, 0.16), 1.0, _noise_texture(0.08))
+	var wall := _mat(Color(0.58, 0.58, 0.58), 1.0, _noise_texture(0.035))
+	var roof := _mat(Color(0.25, 0.25, 0.25), 1.0, _noise_texture(0.07))
+	var grass_mat := _mat(Color(0.62, 0.62, 0.62), 1.0, _noise_texture(0.12))
 	_box(self, Vector3(180, 1, 180), Vector3(0, -0.55, 0), ground, true)
-	# A pale, uneven-looking field of knee-high grass.
-	for i in range(260):
-		var x := randf_range(-48, 48)
-		var z := randf_range(-48, 48)
-		if absf(x) < 3.5 and absf(z) < 12:
-			continue
-		var blade := _box(self, Vector3(0.055, randf_range(0.35, 0.85), 0.055), Vector3(x, 0.1, z), grass_mat)
-		blade.rotation.z = randf_range(-0.18, 0.18)
+	# A pale, uneven-looking field of knee-high grass, batched for mobile GPUs.
+	_add_grass(self, 260, Vector3.ZERO, Vector2(48, 48), 0.35, 0.85, 0.055, grass_mat)
 	# A small house and a warm, isolated porch light.
 	var house := Node3D.new()
 	house.position = Vector3(0, 0, -13)
@@ -156,9 +210,7 @@ func _build_world() -> void:
 	hide_area.body_entered.connect(_on_hide_zone_entered)
 	hide_area.body_exited.connect(_on_hide_zone_exited)
 	add_child(hide_area)
-	for i in range(90):
-		var blade := _box(self, Vector3(0.09, randf_range(0.9, 1.45), 0.09), Vector3(-7 + randf_range(-2.2, 2.2), 0.35, -11 + randf_range(-2.2, 2.2)), grass_mat)
-		blade.rotation.z = randf_range(-0.25, 0.25)
+	_add_grass(self, 90, Vector3(-7, 0.35, -11), Vector2(2.2, 2.2), 0.9, 1.45, 0.09, grass_mat)
 	# A doorframe standing in the fog, behind the house.
 	var door_mat := _mat(Color(0.035, 0.035, 0.035))
 	_box(self, Vector3(0.28, 3.4, 0.35), Vector3(-1.15, 1.7, -17.5), door_mat)
