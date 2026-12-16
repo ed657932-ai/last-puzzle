@@ -714,11 +714,17 @@ func _update_grass_streaming() -> void:
 	)
 	if center != last_grass_center:
 		last_grass_center = center
-		for x in range(-grass_chunk_radius, grass_chunk_radius + 1):
-			for z in range(-grass_chunk_radius, grass_chunk_radius + 1):
-				var key := center + Vector2i(x, z)
-				if not grass_chunks.has(key) and not grass_chunk_queue.has(key):
-					grass_chunk_queue.append(key)
+		# Discard stale requests so the loader never builds grass far behind the player.
+		grass_chunk_queue.clear()
+		# Load the current patch first, then concentric rings into the fog.
+		for radius in range(0, grass_chunk_radius + 1):
+			for x in range(-radius, radius + 1):
+				for z in range(-radius, radius + 1):
+					if maxi(absi(x), absi(z)) != radius:
+						continue
+					var key := center + Vector2i(x, z)
+					if not grass_chunks.has(key):
+						grass_chunk_queue.append(key)
 		# Release patches well behind the player to cap memory and draw calls.
 		for key in grass_chunks.keys():
 			var chunk_key: Vector2i = key
