@@ -38,3 +38,11 @@ The target is a conservative baseline for mid-range Android devices such as POCO
 - Settings are stored locally in `user://settings.cfg` and persist between launches.
 
 The Voices volume control is prepared, but the full whisper, child-voice, laughter, and distant-scream soundscape has not been added yet. The current build only contains the generated low ambient drone.
+
+## Languages and ambient wildlife
+- Menu language options: Ukrainian, Polish, English, Russian, Simplified Chinese, and Japanese.
+- Story prompts are localized into all six languages.
+- Eight tiny grass-dwelling creatures scatter when the player approaches while moving, or when a thrown stone lands nearby.
+- Twelve softly glowing fireflies drift through the grass.
+- Five pale moth-like butterflies wander near the porch and memory garden.
+- Ambient wildlife uses lightweight meshes, no navigation agents, no collision bodies, and no real-time lights for a conservative mobile rendering cost.
