@@ -29,3 +29,12 @@ This is an early prototype, not a finished game or Play Store release. Android e
 - A quiet six-second synthesized ambient drone is generated at runtime, avoiding a large audio asset in the APK.
 
 The target is a conservative baseline for mid-range Android devices such as POCO X3. Actual temperature, battery use, and stable frame rate still need to be checked on a physical phone; settings may need a low-quality toggle after device testing.
+
+## In-game settings
+- Graphics presets: Low / Medium / High, with frame-rate caps and adjustable 3D render scale and fog density.
+- Controls: camera sensitivity, movement speed, and vertical-look inversion.
+- Audio: master and ambience levels, plus a dedicated Voices bus for the planned whisper/voice layers.
+- Language: Ukrainian, Polish, and English for the menu, controls, and translated story prompts.
+- Settings are stored locally in `user://settings.cfg` and persist between launches.
+
+The Voices volume control is prepared, but the full whisper, child-voice, laughter, and distant-scream soundscape has not been added yet. The current build only contains the generated low ambient drone.
