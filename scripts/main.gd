@@ -79,7 +79,7 @@ func _setup_environment() -> void:
 	env.ambient_light_energy = 0.55
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.32, 0.32, 0.32)
-	env.fog_density = 0.052
+	env.fog_density = 0.068
 	env.fog_sky_affect = 0.28
 	env.fog_aerial_perspective = 0.18
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
@@ -569,6 +569,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _show_menu() -> void:
 	mobile_joystick.visible = false
+	pause_button.visible = false
 	menu_layer.visible = true
 	menu_panel.visible = true
 	settings_panel.visible = false
@@ -576,6 +577,7 @@ func _show_menu() -> void:
 
 func _show_settings() -> void:
 	mobile_joystick.visible = false
+	pause_button.visible = false
 	settings_panel.visible = true
 	menu_panel.visible = false
 	if started:
@@ -583,6 +585,7 @@ func _show_settings() -> void:
 
 func _close_settings() -> void:
 	settings_panel.visible = false
+	pause_button.visible = started
 	if started:
 		mobile_joystick.visible = OS.has_feature("mobile")
 	if started:
@@ -597,6 +600,7 @@ func _toggle_pause_menu() -> void:
 	if get_tree().paused:
 		get_tree().paused = false
 		mobile_joystick.visible = OS.has_feature("mobile")
+		pause_button.visible = true
 		menu_panel.visible = false
 		settings_panel.visible = false
 	else:
@@ -655,7 +659,7 @@ func _apply_settings() -> void:
 	var quality := clampi(int(settings.graphics), 0, 2)
 	Engine.max_fps = [30, 45, 60][quality]
 	if environment_ref:
-		environment_ref.fog_density = [0.055, 0.035, 0.022][quality]
+		environment_ref.fog_density = [0.085, 0.065, 0.045][quality]
 	get_viewport().scaling_3d_scale = [0.7, 0.85, 1.0][quality]
 	if ambience_player:
 		ambience_player.volume_db = -21.0 + linear_to_db(maxf(float(settings.ambience), 0.001))
