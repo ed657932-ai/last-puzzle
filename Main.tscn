@@ -4,3 +4,8 @@
 
 [node name="TheLastPuzzle" type="Node3D"]
 script = ExtResource("1")
+
+[node name="TitleCamera" type="Camera3D" parent="."]
+position = Vector3(4.2, 3.0, 9.0)
+rotation_degrees = Vector3(-4.8, 11.6, 0.0)
+current = true

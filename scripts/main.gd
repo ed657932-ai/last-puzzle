@@ -4,6 +4,8 @@ extends Node3D
 const PlayerScript = preload("res://scripts/player.gd")
 var player: CharacterBody3D
 var menu_camera: Camera3D
+var pause_panel: Control
+var exit_dialog: ConfirmationDialog
 var message_label: Label
 var menu_layer: CanvasLayer
 var menu_panel: Control
@@ -62,6 +64,9 @@ var whisper_timer := 13.0
 var safe_position_timer := 0.0
 
 func _ready() -> void:
+	menu_camera = get_node_or_null("TitleCamera") as Camera3D
+	if menu_camera:
+		menu_camera.make_current()
 	_load_settings()
 	_setup_environment()
 	_ensure_audio_buses()
@@ -73,11 +78,10 @@ func _ready() -> void:
 	call_deferred("_ensure_startup_camera")
 
 func _ensure_startup_camera() -> void:
-	# Use a dedicated, simple camera for the title screen. This avoids relying on
-	# SpringArm collision setup before the first Android frame has been rendered.
+	# TitleCamera is authored in Main.tscn, so a valid camera exists before scripts run.
 	if menu_camera == null or not is_instance_valid(menu_camera):
 		menu_camera = Camera3D.new()
-		menu_camera.name = "TitleCamera"
+		menu_camera.name = "TitleCameraFallback"
 		menu_camera.position = Vector3(4.2, 3.0, 9.0)
 		add_child(menu_camera)
 		menu_camera.look_at(Vector3(0.0, 1.25, -11.5), Vector3.UP)
@@ -85,10 +89,13 @@ func _ensure_startup_camera() -> void:
 	menu_camera.far = 180.0
 	menu_camera.make_current()
 	if player != null and is_instance_valid(player) and player.camera != null and is_instance_valid(player.camera):
-		player.camera.enabled = true
 		player.camera.near = 0.05
 		player.camera.far = 180.0
 		player.camera.current = false
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_handle_back_request()
 
 func _setup_environment() -> void:
 	var world_env := WorldEnvironment.new()
@@ -678,6 +685,45 @@ func _build_ui() -> void:
 	settings_box.add_child(back)
 	settings_panel.visible = false
 
+	pause_panel = PanelContainer.new()
+	pause_panel.set_anchors_preset(Control.PRESET_CENTER)
+	pause_panel.position = Vector2(-170, -145)
+	pause_panel.size = Vector2(340, 290)
+	menu_layer.add_child(pause_panel)
+	var pause_box := VBoxContainer.new()
+	pause_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	pause_box.add_theme_constant_override("separation", 14)
+	pause_panel.add_child(pause_box)
+	var pause_title := Label.new()
+	pause_title.text = "PAUSED"
+	pause_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_title.add_theme_font_size_override("font_size", 28)
+	pause_box.add_child(pause_title)
+	var resume_button := Button.new()
+	resume_button.text = "Continue"
+	resume_button.custom_minimum_size = Vector2(260, 48)
+	resume_button.pressed.connect(_resume_game)
+	pause_box.add_child(resume_button)
+	var pause_settings := Button.new()
+	pause_settings.text = _ui("settings")
+	pause_settings.custom_minimum_size = Vector2(260, 48)
+	pause_settings.pressed.connect(_show_settings)
+	pause_box.add_child(pause_settings)
+	var title_button := Button.new()
+	title_button.text = "Main menu"
+	title_button.custom_minimum_size = Vector2(260, 48)
+	title_button.pressed.connect(_return_to_title)
+	pause_box.add_child(title_button)
+	pause_panel.visible = false
+
+	exit_dialog = ConfirmationDialog.new()
+	exit_dialog.title = "The Last Puzzle"
+	exit_dialog.dialog_text = "Exit the game?"
+	exit_dialog.ok_button_text = "Exit"
+	exit_dialog.cancel_button_text = "Cancel"
+	exit_dialog.confirmed.connect(func(): get_tree().quit())
+	menu_layer.add_child(exit_dialog)
+
 	var hud := Control.new()
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	# Layout-only layer: do not swallow taps meant for the title menu.
@@ -791,10 +837,56 @@ func _add_slider(parent: VBoxContainer, key: String, min_value: float, max_value
 	return slider
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and started:
-		# Desktop Escape and Android system Back both open the in-game pause/settings screen.
+	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE or event.keycode == KEY_BACK:
-			_toggle_pause_menu()
+			_handle_back_request()
+			get_viewport().set_input_as_handled()
+
+func _handle_back_request() -> void:
+	if not started:
+		if exit_dialog and not exit_dialog.visible:
+			exit_dialog.popup_centered()
+		return
+	if settings_panel and settings_panel.visible:
+		_close_settings()
+	elif pause_panel and pause_panel.visible:
+		_resume_game()
+	else:
+		_show_pause_menu()
+
+func _show_pause_menu() -> void:
+	if not started:
+		return
+	get_tree().paused = true
+	menu_panel.visible = false
+	settings_panel.visible = false
+	pause_panel.visible = true
+	mobile_joystick.visible = false
+	pause_button.visible = false
+
+func _resume_game() -> void:
+	pause_panel.visible = false
+	settings_panel.visible = false
+	menu_panel.visible = false
+	get_tree().paused = false
+	mobile_joystick.visible = OS.has_feature("mobile")
+	pause_button.visible = true
+
+func _return_to_title() -> void:
+	get_tree().paused = false
+	started = false
+	intro_active = false
+	fragment_collected = false
+	menu_panel.visible = true
+	pause_panel.visible = false
+	settings_panel.visible = false
+	mobile_joystick.visible = false
+	pause_button.visible = false
+	if intro_fade:
+		intro_fade.visible = false
+		intro_fade.color = Color(0, 0, 0, 0)
+	if menu_camera and is_instance_valid(menu_camera):
+		menu_camera.make_current()
 
 func _show_menu() -> void:
 	# Fail-safe: never leave a full-screen fade covering the title screen after startup.
@@ -819,31 +911,18 @@ func _show_settings() -> void:
 	pause_button.visible = false
 	settings_panel.visible = true
 	menu_panel.visible = false
+	pause_panel.visible = false
 	if started:
 		get_tree().paused = true
 
 func _close_settings() -> void:
 	settings_panel.visible = false
-	pause_button.visible = started
 	if started:
-		mobile_joystick.visible = OS.has_feature("mobile")
-	if started:
+		pause_panel.visible = true
 		menu_panel.visible = false
-		get_tree().paused = false
+		get_tree().paused = true
 	else:
 		menu_panel.visible = true
-
-func _toggle_pause_menu() -> void:
-	if not started:
-		return
-	if get_tree().paused:
-		get_tree().paused = false
-		mobile_joystick.visible = OS.has_feature("mobile")
-		pause_button.visible = true
-		menu_panel.visible = false
-		settings_panel.visible = false
-	else:
-		_show_settings()
 
 func _on_graphics_changed(value: int) -> void:
 	settings.graphics = value
@@ -992,6 +1071,7 @@ func _start_game() -> void:
 	mobile_joystick.visible = OS.has_feature("mobile")
 	menu_panel.visible = false
 	settings_panel.visible = false
+	pause_panel.visible = false
 	pause_button.visible = false
 	hint_label.visible = false
 	distract_button.visible = false
