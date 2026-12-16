@@ -444,6 +444,28 @@ func _make_figure(color: Color, monster := false) -> Node3D:
 		head.scale = Vector3(0.9, 1.15, 0.95)
 	root.add_child(head)
 	if monster:
+		var eye_material := StandardMaterial3D.new()
+		eye_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		eye_material.albedo_color = Color(0.78, 0.78, 0.76)
+		eye_material.emission_enabled = true
+		eye_material.emission = Color(0.24, 0.24, 0.22)
+		eye_material.emission_energy_multiplier = 0.5
+		for side in [-1.0, 1.0]:
+			var eye := MeshInstance3D.new()
+			var eye_mesh := SphereMesh.new()
+			eye_mesh.radius = 0.045
+			eye.mesh = eye_mesh
+			eye.position = Vector3(side * 0.14, 2.01, -0.285)
+			eye.material_override = eye_material
+			root.add_child(eye)
+		var maw := MeshInstance3D.new()
+		var maw_mesh := SphereMesh.new()
+		maw_mesh.radius = 0.19
+		maw.mesh = maw_mesh
+		maw.position = Vector3(0, 1.78, -0.26)
+		maw.scale = Vector3(1.0, 0.38, 0.22)
+		maw.material_override = _mat(Color(0.008, 0.008, 0.008))
+		root.add_child(maw)
 		# Long uneven limbs and a hunched back break the toy-like capsule silhouette.
 		for side in [-1.0, 1.0]:
 			var limb := MeshInstance3D.new()
