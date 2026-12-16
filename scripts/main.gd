@@ -298,10 +298,13 @@ func _box(parent: Node3D, size: Vector3, pos: Vector3, material: Material, colli
 	return mesh
 
 func _build_world() -> void:
-	var ground := _mat(Color(0.48, 0.48, 0.48), 1.0, _noise_texture(0.055))
-	var dark := _mat(Color(0.16, 0.16, 0.16), 1.0, _noise_texture(0.08))
-	var wall := _mat(Color(0.58, 0.58, 0.58), 1.0, _noise_texture(0.035))
-	var roof := _mat(Color(0.25, 0.25, 0.25), 1.0, _noise_texture(0.07))
+	var ground_texture := load("res://assets/textures/ground_grain.svg") as Texture2D
+	var wall_texture := load("res://assets/textures/wall_plaster.svg") as Texture2D
+	var stone_texture := load("res://assets/textures/stone_dark.svg") as Texture2D
+	var ground := _mat(Color(0.48, 0.48, 0.48), 1.0, ground_texture if ground_texture else _noise_texture(0.055))
+	var dark := _mat(Color(0.16, 0.16, 0.16), 1.0, stone_texture if stone_texture else _noise_texture(0.08))
+	var wall := _mat(Color(0.58, 0.58, 0.58), 1.0, wall_texture if wall_texture else _noise_texture(0.035))
+	var roof := _mat(Color(0.25, 0.25, 0.25), 1.0, stone_texture if stone_texture else _noise_texture(0.07))
 	var grass_shader := Shader.new()
 	grass_shader.code = """
 shader_type spatial;
